@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    container_name: qpuntual-db
+    environment:
+      POSTGRES_DB: qpuntual
+      POSTGRES_USER: qpuntual
+      POSTGRES_PASSWORD: qpuntual123
+    ports:
+      - "5432:5432"
+    volumes:
+      - qpuntual-data:/var/lib/postgresql/data
+volumes:
+  qpuntual-data:
