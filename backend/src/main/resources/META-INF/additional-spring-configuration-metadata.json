@@ -1,0 +1,16 @@
+{
+    "properties": [
+        {
+            "name": "jwt.secret",
+            "type": "java.lang.String",
+            "description": "Secreto para firmar tokens JWT de QPuntual",
+            "defaultValue": ""
+        },
+        {
+            "name": "jwt.expiration",
+            "type": "java.lang.Long",
+            "description": "Tiempo de expiracion del JWT en milisegundos",
+            "defaultValue": 86400000
+        }
+    ]
+}
