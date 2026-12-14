@@ -6,14 +6,29 @@
     </mat-card>
 
     <div class="grid grid-cols-2 gap-3 mb-4">
-        <a routerLink="/servicios" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900">
-            <span class="block text-2xl mb-1">✂️</span>
+        <a routerLink="/servicios"
+            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
+            <span class="block text-2xl mb-1">✂</span>
             Servicios
+            <span class="block text-xs font-normal text-gray-500 mt-1">Precios y duración</span>
         </a>
-        <a routerLink="/profesionales" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900">
-            <span class="block text-2xl mb-1">👩‍💼</span>
+        <a routerLink="/profesionales"
+            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
+            <span class="block text-2xl mb-1">👩💼</span>
             Profesionales
+            <span class="block text-xs font-normal text-gray-500 mt-1">Quién atiende</span>
         </a>
+        <a routerLink="/clientes"
+            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
+            <span class="block text-2xl mb-1">👥</span>
+            Clientes
+            <span class="block text-xs font-normal text-gray-500 mt-1">Score anti-no-show</span>
+        </a>
+        <div class="bg-slate-100 rounded-2xl shadow p-4 text-center font-semibold text-gray-400 opacity-60 select-none">
+            <span class="block text-2xl mb-1">📅</span>
+            Citas
+            <span class="block text-xs font-normal text-gray-400 mt-1">Día 4 - Próximamente</span>
+        </div>
     </div>
 
     <mat-card class="rounded-2xl shadow p-5">
@@ -22,7 +37,8 @@
         </p>
     </mat-card>
 
-    <button mat-raised-button color="warn" (click)="salir()" class="w-full mt-4 !rounded-xl !py-3">
+    <button mat-raised-button color="warn" (click)="salir()"
+        class="w-full mt-4 !rounded-xl !py-3 cursor-pointer hover:brightness-95 active:scale-[0.98] transition select-none touch-manipulation">
         Salir
     </button>
 </div>

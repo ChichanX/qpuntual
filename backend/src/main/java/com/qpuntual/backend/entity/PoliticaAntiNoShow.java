@@ -1,0 +1,133 @@
+package com.qpuntual.backend.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import java.util.UUID;
+
+@Entity
+@Table(name = "politicas_anti_no_show", uniqueConstraints = @UniqueConstraint(columnNames = "tenant_id"))
+public class PoliticaAntiNoShow {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tenant_id", nullable = false, unique = true)
+    private Tenant tenant;
+
+    @Column(name = "puntaje_inicial", nullable = false)
+    private int puntajeInicial = 100;
+
+    @Column(name = "bonificacion_asistencia", nullable = false)
+    private int bonificacionAsistencia = 5;
+
+    @Column(name = "penalizacion_no_show", nullable = false)
+    private int penalizacionNoShow = 25;
+
+    @Column(name = "penalizacion_cancelado", nullable = false)
+    private int penalizacionCancelado = 10;
+
+    @Column(name = "umbral_confiable", nullable = false)
+    private int umbralConfiable = 90;
+
+    @Column(name = "umbral_aceptable", nullable = false)
+    private int umbralAceptable = 70;
+
+    @Column(name = "umbral_riesgo", nullable = false)
+    private int umbralRiesgo = 50;
+
+    @Column(name = "umbral_muy_riesgoso", nullable = false)
+    private int umbralMuyRiesgoso = 30;
+
+    public PoliticaAntiNoShow() {
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public Tenant getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(Tenant tenant) {
+        this.tenant = tenant;
+    }
+
+    public int getPuntajeInicial() {
+        return puntajeInicial;
+    }
+
+    public void setPuntajeInicial(int puntajeInicial) {
+        this.puntajeInicial = puntajeInicial;
+    }
+
+    public int getBonificacionAsistencia() {
+        return bonificacionAsistencia;
+    }
+
+    public void setBonificacionAsistencia(int bonificacionAsistencia) {
+        this.bonificacionAsistencia = bonificacionAsistencia;
+    }
+
+    public int getPenalizacionNoShow() {
+        return penalizacionNoShow;
+    }
+
+    public void setPenalizacionNoShow(int penalizacionNoShow) {
+        this.penalizacionNoShow = penalizacionNoShow;
+    }
+
+    public int getPenalizacionCancelado() {
+        return penalizacionCancelado;
+    }
+
+    public void setPenalizacionCancelado(int penalizacionCancelado) {
+        this.penalizacionCancelado = penalizacionCancelado;
+    }
+
+    public int getUmbralConfiable() {
+        return umbralConfiable;
+    }
+
+    public void setUmbralConfiable(int umbralConfiable) {
+        this.umbralConfiable = umbralConfiable;
+    }
+
+    public int getUmbralAceptable() {
+        return umbralAceptable;
+    }
+
+    public void setUmbralAceptable(int umbralAceptable) {
+        this.umbralAceptable = umbralAceptable;
+    }
+
+    public int getUmbralRiesgo() {
+        return umbralRiesgo;
+    }
+
+    public void setUmbralRiesgo(int umbralRiesgo) {
+        this.umbralRiesgo = umbralRiesgo;
+    }
+
+    public int getUmbralMuyRiesgoso() {
+        return umbralMuyRiesgoso;
+    }
+
+    public void setUmbralMuyRiesgoso(int umbralMuyRiesgoso) {
+        this.umbralMuyRiesgoso = umbralMuyRiesgoso;
+    }
+}

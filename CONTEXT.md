@@ -5,8 +5,48 @@
 ## ULTIMO ESTADO - LEER PRIMERO (actualizar al final de cada día)
 - Hasta donde llegamos: Día 1 TERMINADO y con commit pendiente de hacer.
 - Qué está funcionando: Backend Auth JWT + Login/Register con plantilla Tailwind ya bonita en celular. Sin errores en VS Code.
-- Siguiente paso exacto: Hacer commit del Día 1 y empezar Día 2 Mañana: Servicios + Profesionales con foto.
+- Qué está funcionando: Backend Auth + Servicios + Profesionales con foto + Clientes con score parametrizable. Frontend Login/Register/Dashboard/Servicios/Profesionales/Clientes.
 - Última actualización: 11 Dic 2026 noche. Día 1 cerrado.
+- Fecha: Lun 14 Dic 2026. Día 2 cerrado. 
+
+
+Lo que está funcionando:
+- Backend Día 3 mañana OK: Clientes API + Política Anti-No-Show por tenant. 6 pruebas Postman OK.
+- Frontend Día 3 tarde OK: Pantalla Clientes con lista, buscador, ficha con puntaje grande, nivel con color, acción recomendada, contadores y botones Asistió / No-show / Canceló.
+- Backend Día 2 mañana OK: Servicios y Profesionales API con foto, 4 pruebas Postman OK, tablas creadas.
+- Frontend Día 2 tarde OK: Pantallas Servicios y Profesionales crean, editan y eliminan. Dashboard con RouterModule y AuthService corregido.
+- Foto de profesional se guarda y se muestra. En la lista abajo se ve la foto redonda de Mario Pérez.
+- Dashboard: Es el hub de acceso, no solo pantalla de prueba. Cada pantalla nueva que se crea, se agrega su tarjeta en Dashboard antes de cerrar el día. Hoy tiene: Servicios, Profesionales, Clientes activos, Citas en gris como Próximamente Día 4. Panel Hoy sigue vacío hasta Día 4. Diseño actual se mantiene, no se rediseña hasta Día 10 Pulir.
+
+Lo que se decidió hoy 14 Dic (Día 3):
+1. Score parametrizable por tenant, no fijo. Política con 8 números: puntajeInicial, bonificacionAsistencia, penalizacionNoShow, penalizacionCancelado, umbralConfiable, umbralAceptable, umbralRiesgo, umbralMuyRiesgoso.
+2. Escalafón 5 niveles: >=90 CONFIABLE Reserva normal, 70-89 ACEPTABLE Recordatorio extra, 50-69 RIESGO Pedir anticipo, 30-49 MUY_RIESGOSO Solo con anticipo completo, 0-29 BLOQUEADO No reserva online solo por llamada.
+3. Historial = contadores en Cliente, sin tabla historial separada en V1.
+4. DELETE cliente = desactivar activo = false, no borrado físico. Desactivar nunca es automático.
+5. Si el dueño cambia la política, no se recalculan puntajes viejos. Solo eventos nuevos usan política nueva.
+6. Pantalla Clientes muestra política actual solo lectura. Pantalla de editar política va en Día 10 Pulir, no en Día 3.
+7. Foto se guarda como Data URL base64 en TEXT, no como path. Ejemplo: data:image/jpeg;base64,...
+8. Botón de foto corregido: input feo del navegador oculto, botón real azul con cursor-pointer, hover y active.
+9. Estilos estandarizados a .scss en todo el frontend. PROHIBIDO .css en componentes y PROHIBIDO nombre.component.ts.
+
+
+Archivos tocados hoy (Día 3):
+- Backend: entity/Cliente.java, entity/PoliticaAntiNoShow.java, repository/ClienteRepository.java, repository/PoliticaAntiNoShowRepository.java, dto/ClienteRequest.java, dto/ClienteResponse.java, dto/RegistrarEventoRequest.java, dto/PoliticaAntiNoShowRequest.java, dto/PoliticaAntiNoShowResponse.java, service/ClienteService.java, service/PoliticaAntiNoShowService.java, controller/ClienteController.java, controller/PoliticaAntiNoShowController.java
+- Frontend: models/cliente.model.ts, models/politica-anti-no-show.model.ts, services/cliente.service.ts, services/politica-anti-no-show.service.ts, pages/clientes/clientes.ts, clientes.html, clientes.scss, app.routes.ts con ruta /clientes
+- REGLAS.md -> agregadas secciones 13 y 14 Clientes + Score
+- CONTEXT.md -> este bloque actualizado.
+- frontend/src/app/pages/profesionales/profesionales.html -> botón Elegir foto / Cambiar foto con input hidden + botón real, foto redonda clicable.
+- frontend/src/app/pages/profesionales/profesionales.ts -> agregado nombreArchivo, validación tipo image/ y tamaño max 1 MB en onFileSelected, previewFoto y fotoUrl con base64.
+- REGLAS.md -> agregadas secciones 10 Fotos, 11 Inputs de archivo, 12 Estilos y nombres.
+- CONTEXT.md -> este bloque actualizado.
+
+
+Reglas nuevas que no se deben romper:
+- Foto: @Column TEXT en foto_url, nunca varchar(255). Formatos JPG, PNG, WebP, GIF. Recomendado JPG. Max 1 MB.
+- Input file: nunca visible con estilo por defecto. Siempre input hidden + button con cursor-pointer, hover, active.
+- Estilos: siempre .scss. Páginas siempre nombre.ts + nombre.html + nombre.scss. En .ts: templateUrl './nombre.html', styleUrl './nombre.scss'.
+- Si Copilot marca error en styleUrl, primero verificar que el archivo exista con esa extensión.
+- Clientes: nunca editar puntaje a mano, solo por registrar-evento. Nunca borrar físico, solo desactivar. Nunca bloqueo automático. 
 
 ## Proyecto
 QPuntual es un Micro-SaaS de agendamiento anti-no-show para clínicas, salones de belleza y veterinarias en Ecuador.
@@ -58,7 +98,10 @@ Meta: V1 terminada, bonita y vendible, no solo MVP. Lo que vende es que sea muy 
     - Frontend: AuthService, login, register, dashboard, authGuard. Plantilla Tailwind aplicada. Inputs con label arriba, botón azul, cursor-pointer.
     - Bugs de Día 1 ya corregidos: tema Material, animaciones deprecated quitadas, tsconfig rootDir, nombres formControlName iguales en .html y .ts.
     - Commit pendiente: "Dia 1: Auth JWT + login register + plantilla Tailwind"
-- Día 2 PENDIENTE: Siguiente paso.
+- Día - 14 Dic 2026
+  - Aclarado almacenamiento de fotos: FileReader.readAsDataURL convierte la foto a base64, backend la guarda en foto_url TEXT, frontend la muestra con <img [src]="fotoUrl">. No se guarda path C:\... por seguridad del navegador.
+  - Corregido UX de foto: antes se veía "Seleccionar archivo Ningún archivo seleccionado" como texto. Ahora botón azul "Elegir foto / Cambiar foto" con cursor de manito y nombre del archivo abajo.
+  - Estandarizado frontend a .scss: profesionales.css debe renombrarse a profesionales.scss para que coincida con styleUrl en profesionales.ts línea 12. Se elimina uso de .css y de .component.ts.
 
 ## Plan detallado futuros días
 - Día 2 - Servicios + Profesionales con foto.

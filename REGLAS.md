@@ -155,3 +155,63 @@ Ruta base: frontend/src/app/
 - PROHIBIDO: nombre.component.ts, nombre.component.html, nombre.component.scss
 - En el .ts: templateUrl: './nombre.html', styleUrl: './nombre.scss'
 - Si Copilot marca error en styleUrl, primero verificar que el archivo exista con esa misma extensión, no cambiar el .ts a ciegas.
+
+## 13. Clientes + Score anti-no-show - Decisión cerrada
+
+- Clase: Cliente, tabla: clientes. Español, singular para clase, plural para tabla.
+- Ruta backend: entity/Cliente.java, repository/ClienteRepository.java, service/ClienteService.java, controller/ClienteController.java
+- DTOs: dto/ClienteRequest.java, dto/ClienteResponse.java, dto/RegistrarEventoRequest.java. Todos con records.
+
+### Campos de Cliente - No inventar otros
+- nombre: String, obligatorio, @Column nullable = false
+- telefono: String, obligatorio, @Column nullable = false. Es el número para wa.me en Día 8.
+- email: String, opcional
+- notas: String, opcional, @Column columnDefinition = "TEXT"
+- activo: boolean, default true
+- totalCitas: int, default 0
+- citasCompletadas: int, default 0
+- citasNoShow: int, default 0
+- citasCanceladas: int, default 0
+- puntaje: int, default 100, rango 0-100
+
+### Score - Fórmula cerrada V1
+- Cliente nuevo siempre empieza en 100.
+- Historial = contadores dentro de Cliente. PROHIBIDO crear tabla historial separada en V1.
+- Eventos solo por endpoint registrar-evento, nunca editando puntaje a mano:
+    - ASISTIO: totalCitas +1, citasCompletadas +1, puntaje +5, máximo 100
+    - NO_SHOW: totalCitas +1, citasNoShow +1, puntaje -25, mínimo 0
+    - CANCELADO: totalCitas +1, citasCanceladas +1, puntaje -10, mínimo 0
+- Nivel calculado del puntaje, no se guarda en base:
+    - >= 80 = CONFIABLE
+    - 50-79 = RIESGO
+    - < 50 = ALTO_RIESGO
+
+### Endpoints - Decisión cerrada
+- POST /api/clientes -> crear, devuelve 201, puntaje 100, nivel CONFIABLE
+- GET /api/clientes -> lista solo activo = true, ordenada por nombre
+- GET /api/clientes/{id} -> ficha, incluye contadores, puntaje y nivel
+- PUT /api/clientes/{id} -> editar nombre, telefono, email, notas. No edita puntaje ni contadores.
+- DELETE /api/clientes/{id} -> NO borra físico. Pone activo = false para no perder historial. Devuelve 204.
+- POST /api/clientes/{id}/registrar-evento -> body { "tipo": "ASISTIO" | "NO_SHOW" | "CANCELADO" }
+
+### Repository - Métodos exactos
+- findByTenantIdAndActivoTrueOrderByNombreAsc(UUID tenantId)
+- findByIdAndTenantId(UUID id, UUID tenantId)
+- PROHIBIDO: findByCorreo, getTenantId(), Long para IDs, private Long tenantId en entidad.
+
+## 14. Frontend Clientes - Decisión cerrada
+- Rutas frontend: pages/clientes/clientes.ts + clientes.html + clientes.scss, services/cliente.service.ts, services/politica-anti-no-show.service.ts, models/cliente.model.ts, models/politica-anti-no-show.model.ts
+- Ruta: /clientes con authGuard. Componente: ClientesComponent, standalone true, imports [CommonModule, ReactiveFormsModule, RouterModule]
+- FormGroup clientes: formControlName idénticos a FormGroup: nombre, telefono, email, notas. PROHIBIDO usar otro nombre.
+- Pantalla muestra: tarjeta política actual solo lectura, buscador por nombre o teléfono, lista con avatar inicial, nombre, teléfono, puntaje con color, nivel con badge de color, acción recomendada, contadores Total / Asistió / No-show / Canceló.
+- Ficha al tocar cliente: puntaje grande con color, nivel, acción, 4 contadores, botones Asistió / No-show / Canceló, Editar, Desactivar, Cerrar.
+- Colores nivel: CONFIABLE verde, ACEPTABLE azul, RIESGO amarillo, MUY_RIESGOSO naranja, BLOQUEADO rojo.
+- Pantalla de editar política NO es Día 3. Va en Día 10 Pulir. En Día 3 la política solo se ve y se edita por Postman.
+
+## 15. Dashboard Hub - Decisión cerrada
+- Dashboard es el hub de acceso a todas las pantallas, no una pantalla de prueba que se bota.
+- Regla: Cuando se crea una pantalla nueva, en el mismo día se agrega su tarjeta en dashboard.html, su ruta en app.routes.ts, y su link de volver en la pantalla nueva. PROHIBIDO dejar una pantalla solo accesible por URL.
+- Diseño actual se congela: max-w-md mx-auto, bg-gray-50 p-4, mat-card rounded-2xl shadow p-5, grid grid-cols-2 gap-3, tarjetas bg-white rounded-2xl shadow p-4 text-center. No se cambia hasta Día 10 Pulir.
+- Tarjetas: emoji grande + nombre + 1 línea pequeña de qué hace. Todas con cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation.
+- Tarjeta Próximamente: bg-slate-100, text-gray-400, opacity-60, sin routerLink, solo muestra qué viene en el siguiente día. Se usa para no perder de vista el avance.
+- Panel Hoy: Se queda vacío con texto placeholder hasta Día 4. En Día 10 se llena con citas del día, clientes en riesgo y resumen. PROHIBIDO llenarlo antes de tener API Citas.
