@@ -91,3 +91,67 @@ Ruta base: frontend/src/app/
 - Cambiar Java 21 a otra versión sin actualizar este archivo
 - Activar null analysis en VS Code
 - Instalar extensión de modernización de 【entity-Copilot¦canonical_name=Copilot】
+
+## 8. Frontend - Auth y Storage - Decisión cerrada
+
+- Archivo único de auth: frontend/src/app/services/auth.service.ts, clase AuthService
+- PROHIBIDO crear otro servicio de auth o guardar el token con otro nombre.
+- tokenKey = 'qpuntual_token'. PROHIBIDO usar 'token' solo en ningún archivo.
+- Llaves exactas en localStorage:
+    - qpuntual_token -> JWT
+    - qpuntual_negocio -> nombre del negocio
+    - qpuntual_email -> email del usuario logueado
+    - qpuntual_rol -> rol del usuario
+- Para obtener el token en cualquier otro servicio, SIEMPRE usar:
+  this.authService.getToken()
+  PROHIBIDO usar localStorage.getItem('token') o localStorage.getItem('qpuntual_token') directo fuera de AuthService.
+- AuthResponse que devuelve el backend:
+  token: string, tenantId: string, nombre: string, email: string, rol: string, nombreNegocio: string
+- RegisterRequest: nombreNegocio, slug, nombreAdmin, email, password, telefono
+- LoginRequest: email, password
+- Logout: localStorage.clear() + navegar a /login, solo en AuthService.
+
+## 9. Frontend - API y Componentes - Decisión cerrada
+
+- URL base backend: http://localhost:8080/api
+- Endpoints: /api/auth, /api/servicios, /api/profesionales, /api/citas, etc.
+- Todos los servicios HTTP van en frontend/src/app/services/, un archivo por entidad: auth.service.ts, servicio.service.ts, profesional.service.ts
+- Todos los servicios HTTP deben inyectar AuthService y usar getToken() para el header Authorization: Bearer <token>
+- Componentes: standalone: true, con imports [CommonModule, ReactiveFormsModule, RouterModule]
+- Formularios: ReactiveFormsModule con FormGroup. El formControlName en el HTML debe ser idéntico al nombre en el FormGroup, si no, no funciona.
+- Páginas: frontend/src/app/pages/<nombre>/<nombre>.ts + <nombre>.html + <nombre>.scss
+  PROHIBIDO usar <nombre>.component.ts, <nombre>.component.html o <nombre>.component.css
+  Ejemplo real que ya existe: pages/dashboard/dashboard.ts, dashboard.html, dashboard.scss
+  templateUrl: './dashboard.html', styleUrl: './dashboard.scss'
+- En dashboard y en cualquier componente, para leer datos de sesión, usar AuthService.getNombreNegocio(), AuthService.getEmail(), AuthService.getToken(). PROHIBIDO usar localStorage.getItem() directo fuera de AuthService.
+- En pantalla mostramos en español: Correo, Contraseña, Servicios, Profesionales. En código usamos: email, password, servicio, profesional.
+
+## 10. Fotos - Decisión cerrada
+
+- Las fotos de profesionales se guardan como Data URL base64 en la base, no como path de archivo.
+- Ejemplo: data:image/jpeg;base64,[STRIPPED]...
+- Campo en backend: @Column(name = "foto_url", columnDefinition = "TEXT") private String fotoUrl;
+- PROHIBIDO usar varchar(255) para fotos, se cortan y quedan rotas.
+- Frontend: FileReader.readAsDataURL(file) para convertir el archivo a base64.
+- Formatos permitidos: JPG, PNG, WebP, GIF. Recomendado JPG para fotos de personas.
+- Tamaño máximo: 1 MB por foto. Validar en onFileSelected antes de guardar.
+- El campo se llama fotoUrl porque en el futuro puede guardar una URL https://... y el frontend seguirá funcionando sin cambios, solo hace <img [src]="fotoUrl">.
+- No se guarda nunca el path local C:\... del usuario, el navegador no lo permite por seguridad.
+
+## 11. Inputs de archivo y botones - Decisión cerrada
+
+- PROHIBIDO usar <input type="file"> visible con su estilo por defecto del navegador. Se ve como texto, no parece botón y no cambia el cursor.
+- Siempre usar: <input #fotoInput type="file" class="hidden"> + un <button> de verdad que hace fotoInput.click().
+- Todo botón o elemento clicable debe tener cursor-pointer, hover y active. Si no se ve como botón, está mal.
+- Todo elemento clicable debe verse como tal: color de fondo, borde, padding y texto claro como "Elegir foto", "Cambiar foto", "Guardar cambios".
+- La foto redonda también debe ser clicable para cambiar la foto.
+
+## 12. Estilos y nombres de archivos frontend - Decisión cerrada
+
+- Estilos SIEMPRE en .scss. PROHIBIDO .css en componentes.
+- Global: app.scss y styles.scss. No se cambian a .css.
+- Un archivo .css renombrado a .scss funciona sin cambiar su contenido, porque SCSS es CSS + superpoderes.
+- Páginas SIEMPRE: nombre.ts + nombre.html + nombre.scss
+- PROHIBIDO: nombre.component.ts, nombre.component.html, nombre.component.scss
+- En el .ts: templateUrl: './nombre.html', styleUrl: './nombre.scss'
+- Si Copilot marca error en styleUrl, primero verificar que el archivo exista con esa misma extensión, no cambiar el .ts a ciegas.

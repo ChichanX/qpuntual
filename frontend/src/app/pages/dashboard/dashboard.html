@@ -1,11 +1,28 @@
-<div class="min-h-screen bg-slate-50 px-4 py-8">
-    <div class="max-w-2xl mx-auto">
-        <mat-card class="p-6">
-            <h1 class="text-2xl font-bold">Bienvenido a {{ nombreNegocio }}</h1>
-            <p class="text-slate-500 mt-1">Sesión iniciada como {{ email }}</p>
-            <p class="mt-4 text-sm text-slate-600">Día 1 listo: login con JWT funcionando. Aquí en Día 2 pondremos el
-                panel Hoy / pendientes / no-shows.</p>
-            <button mat-flat-button color="warn" (click)="salir()" class="mt-6">Cerrar sesión</button>
-        </mat-card>
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4">
+    <mat-card class="rounded-2xl shadow p-5 mb-4">
+        <h1 class="text-xl font-bold text-gray-900">Bienvenido, {{ nombreNegocio }}</h1>
+        <p class="text-sm text-gray-500 mt-1">{{ email }}</p>
+        <p class="text-sm text-gray-500 mt-2">Tu negocio ya está listo para gestionar citas.</p>
+    </mat-card>
+
+    <div class="grid grid-cols-2 gap-3 mb-4">
+        <a routerLink="/servicios" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900">
+            <span class="block text-2xl mb-1">✂️</span>
+            Servicios
+        </a>
+        <a routerLink="/profesionales" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900">
+            <span class="block text-2xl mb-1">👩‍💼</span>
+            Profesionales
+        </a>
     </div>
+
+    <mat-card class="rounded-2xl shadow p-5">
+        <h2 class="font-semibold text-gray-900 mb-2">Hoy</h2>
+        <p class="text-sm text-gray-500">Aquí va a ir el panel de Hoy en Día 4: citas del día, pendientes y confirmadas.
+        </p>
+    </mat-card>
+
+    <button mat-raised-button color="warn" (click)="salir()" class="w-full mt-4 !rounded-xl !py-3">
+        Salir
+    </button>
 </div>

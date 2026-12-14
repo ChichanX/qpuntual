@@ -65,6 +65,18 @@ export class AuthService {
         return localStorage.getItem(this.tokenKey);
     }
 
+    getNombreNegocio(): string | null {
+        return localStorage.getItem('qpuntual_negocio');
+    }
+
+    getEmail(): string | null {
+        return localStorage.getItem('qpuntual_email');
+    }
+
+    getRol(): string | null {
+        return localStorage.getItem('qpuntual_rol');
+    }
+
     estaLogueado(): boolean {
         return !!this.getToken();
     }

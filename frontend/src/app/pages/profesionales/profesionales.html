@@ -1,0 +1,86 @@
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4">
+    <div class="flex items-center gap-3 mb-4">
+        <button (click)="volver()"
+            class="w-10 h-10 rounded-full bg-white shadow flex items-center justify-center text-xl cursor-pointer">←</button>
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">Profesionales</h1>
+            <p class="text-sm text-gray-500">Quien atiende a tus clientes</p>
+        </div>
+    </div>
+
+    <div *ngIf="mensaje" class="bg-blue-50 border border-blue-200 text-blue-800 text-sm rounded-xl p-3 mb-4">{{ mensaje
+        }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="bg-white rounded-2xl shadow p-4 mb-4 space-y-3">
+        <h2 class="font-semibold text-gray-900">{{ editingId ? 'Editar profesional' : 'Nuevo profesional' }}</h2>
+
+        <div class="flex items-center gap-3">
+            <img *ngIf="previewFoto" [src]="previewFoto" (click)="fotoInput.click()"
+                class="w-16 h-16 rounded-full object-cover border cursor-pointer" alt="Foto"
+                title="Toca para cambiar foto" />
+            <div *ngIf="!previewFoto" (click)="fotoInput.click()"
+                class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-2xl cursor-pointer border"
+                title="Toca para elegir foto">👤</div>
+            <div class="flex-1">
+                <label class="text-sm font-medium text-gray-700">Foto</label>
+                <!-- Input real escondido, nunca se muestra -->
+                <input #fotoInput type="file" accept="image/*" (change)="onFileSelected($event)" class="hidden" />
+                <!-- Botón de verdad que sí parece botón -->
+                <button type="button" (click)="fotoInput.click()"
+                    class="w-full mt-1 bg-blue-50 text-blue-700 border border-blue-200 font-semibold rounded-xl px-3 py-2.5 cursor-pointer hover:bg-blue-100 active:bg-blue-200 flex items-center justify-center gap-2">
+                    📷 {{ previewFoto ? 'Cambiar foto' : 'Elegir foto' }}
+                </button>
+                <p class="text-xs text-gray-400 mt-1">{{ nombreArchivo || 'Sin foto. Toca el botón azul para elegir.' }}
+                </p>
+            </div>
+        </div>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Nombre</label>
+            <input formControlName="nombre" type="text" placeholder="Ej: María Pérez"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Especialidad</label>
+            <input formControlName="especialidad" type="text" placeholder="Ej: Estilista, Odontóloga"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Teléfono</label>
+            <input formControlName="telefono" type="text" placeholder="Ej: 0999999999"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+        </div>
+
+        <input formControlName="fotoUrl" type="hidden" />
+
+        <button type="submit"
+            class="w-full bg-blue-600 text-white font-semibold rounded-xl py-3 active:bg-blue-700 cursor-pointer">
+            {{ editingId ? 'Guardar cambios' : 'Crear profesional' }}
+        </button>
+        <button *ngIf="editingId" type="button" (click)="cancelarEdicion()"
+            class="w-full bg-gray-100 text-gray-700 font-semibold rounded-xl py-2.5 cursor-pointer">
+            Cancelar edición
+        </button>
+    </form>
+
+    <p *ngIf="cargando" class="text-center text-gray-500 text-sm">Cargando...</p>
+    <p *ngIf="!cargando && profesionales.length === 0" class="text-center text-gray-500 text-sm">Aún no tienes
+        profesionales. Crea el primero arriba.</p>
+
+    <div *ngFor="let p of profesionales" class="bg-white rounded-2xl shadow p-4 mb-3 flex items-center gap-3">
+        <img [src]="getFoto(p)" class="w-16 h-16 rounded-full object-cover shrink-0 border" alt="Foto profesional" />
+        <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-900 truncate">{{ p.nombre }}</p>
+            <p class="text-sm text-blue-600">{{ p.especialidad }}</p>
+            <p class="text-sm text-gray-500">{{ p.telefono }}</p>
+        </div>
+        <div class="flex flex-col gap-2 shrink-0">
+            <button (click)="editar(p)"
+                class="text-sm bg-gray-100 rounded-lg px-3 py-1.5 cursor-pointer">Editar</button>
+            <button (click)="eliminar(p.id)"
+                class="text-sm bg-red-50 text-red-600 rounded-lg px-3 py-1.5 cursor-pointer">Eliminar</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,67 @@
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4">
+    <div class="flex items-center gap-3 mb-4">
+        <button (click)="volver()"
+            class="w-10 h-10 rounded-full bg-white shadow flex items-center justify-center text-xl">←</button>
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">Servicios</h1>
+            <p class="text-sm text-gray-500">Lo que ofrece tu negocio</p>
+        </div>
+    </div>
+
+    <div *ngIf="mensaje" class="bg-blue-50 border border-blue-200 text-blue-800 text-sm rounded-xl p-3 mb-4">{{ mensaje
+        }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="bg-white rounded-2xl shadow p-4 mb-4 space-y-3">
+        <h2 class="font-semibold text-gray-900">{{ editingId ? 'Editar servicio' : 'Nuevo servicio' }}</h2>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Nombre</label>
+            <input formControlName="nombre" type="text" placeholder="Ej: Corte de cabello"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Descripción</label>
+            <textarea formControlName="descripcion" rows="2" placeholder="Ej: Corte + lavado"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="text-sm font-medium text-gray-700">Duración (min)</label>
+                <input formControlName="duracionMinutos" type="number"
+                    class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+            </div>
+            <div>
+                <label class="text-sm font-medium text-gray-700">Precio $</label>
+                <input formControlName="precio" type="number" step="0.01"
+                    class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+            </div>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 text-white font-semibold rounded-xl py-3 active:bg-blue-700">
+            {{ editingId ? 'Guardar cambios' : 'Crear servicio' }}
+        </button>
+        <button *ngIf="editingId" type="button" (click)="cancelarEdicion()"
+            class="w-full bg-gray-100 text-gray-700 font-semibold rounded-xl py-2.5">
+            Cancelar edición
+        </button>
+    </form>
+
+    <p *ngIf="cargando" class="text-center text-gray-500 text-sm">Cargando...</p>
+    <p *ngIf="!cargando && servicios.length === 0" class="text-center text-gray-500 text-sm">Aún no tienes servicios.
+        Crea el primero arriba.</p>
+
+    <div *ngFor="let s of servicios" class="bg-white rounded-2xl shadow p-4 mb-3 flex justify-between gap-3">
+        <div>
+            <p class="font-semibold text-gray-900">{{ s.nombre }}</p>
+            <p class="text-sm text-gray-500">{{ s.descripcion }}</p>
+            <p class="text-sm font-medium text-blue-600 mt-1">{{ s.duracionMinutos }} min • ${{ s.precio }}</p>
+        </div>
+        <div class="flex flex-col gap-2 shrink-0">
+            <button (click)="editar(s)" class="text-sm bg-gray-100 rounded-lg px-3 py-1.5">Editar</button>
+            <button (click)="eliminar(s.id)"
+                class="text-sm bg-red-50 text-red-600 rounded-lg px-3 py-1.5">Eliminar</button>
+        </div>
+    </div>
+</div>
