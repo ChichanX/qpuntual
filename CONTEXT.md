@@ -6,8 +6,8 @@
 - Hasta donde llegamos: Día 1 TERMINADO y con commit pendiente de hacer.
 - Qué está funcionando: Backend Auth JWT + Login/Register con plantilla Tailwind ya bonita en celular. Sin errores en VS Code.
 - Qué está funcionando: Backend Auth + Servicios + Profesionales con foto + Clientes con score parametrizable. Frontend Login/Register/Dashboard/Servicios/Profesionales/Clientes.
-- Última actualización: 11 Dic 2026 noche. Día 1 cerrado.
-- Fecha: Lun 14 Dic 2026. Día 2 cerrado. 
+- Backend Horario + Bloqueo + Cita base funcionando y probado en Postman. Falta Dia 4 tarde frontend.
+- Dia 4 manana TERMINADO
 
 
 Lo que está funcionando:
@@ -17,8 +17,11 @@ Lo que está funcionando:
 - Frontend Día 2 tarde OK: Pantallas Servicios y Profesionales crean, editan y eliminan. Dashboard con RouterModule y AuthService corregido.
 - Foto de profesional se guarda y se muestra. En la lista abajo se ve la foto redonda de Mario Pérez.
 - Dashboard: Es el hub de acceso, no solo pantalla de prueba. Cada pantalla nueva que se crea, se agrega su tarjeta en Dashboard antes de cerrar el día. Hoy tiene: Servicios, Profesionales, Clientes activos, Citas en gris como Próximamente Día 4. Panel Hoy sigue vacío hasta Día 4. Diseño actual se mantiene, no se rediseña hasta Día 10 Pulir.
+- GET y PUT horario por profesional con defaults automaticos, crear/listar/eliminar bloqueos PROFESIONAL y TENANT, disponibilidad por profesional/servicio/fecha, crear/listar/ver citas, cancelar, reprogramar, completar y no-show.
+- Pruebas Postman Dia 4 manana: 9 pruebas OK. Reprueba de choque OK: segundo POST misma hora da 409 con mensaje claro. Reprueba sin ID en URL OK: da 404 con mensaje claro.
 
-Lo que se decidió hoy 14 Dic (Día 3):
+
+Lo que se decidió :
 1. Score parametrizable por tenant, no fijo. Política con 8 números: puntajeInicial, bonificacionAsistencia, penalizacionNoShow, penalizacionCancelado, umbralConfiable, umbralAceptable, umbralRiesgo, umbralMuyRiesgoso.
 2. Escalafón 5 niveles: >=90 CONFIABLE Reserva normal, 70-89 ACEPTABLE Recordatorio extra, 50-69 RIESGO Pedir anticipo, 30-49 MUY_RIESGOSO Solo con anticipo completo, 0-29 BLOQUEADO No reserva online solo por llamada.
 3. Historial = contadores en Cliente, sin tabla historial separada en V1.
@@ -28,9 +31,35 @@ Lo que se decidió hoy 14 Dic (Día 3):
 7. Foto se guarda como Data URL base64 en TEXT, no como path. Ejemplo: data:image/jpeg;base64,...
 8. Botón de foto corregido: input feo del navegador oculto, botón real azul con cursor-pointer, hover y active.
 9. Estilos estandarizados a .scss en todo el frontend. PROHIBIDO .css en componentes y PROHIBIDO nombre.component.ts.
+Decisión Día 4 congelada 14 Dic:
+- Mañana hacemos SOLO: HorarioProfesional semanal por profesional con almuerzo, día libre e intervalo 15/30/60. Bloqueo único para PROFESIONAL y TENANT por fecha. Cita base con estados PENDIENTE, CONFIRMADA, COMPLETADA, NO_SHOW, CANCELADA_POR_CLIENTE, CANCELADA_POR_NEGOCIO. Cancelación admin siempre, cliente solo si faltan más de 12 horas.
+- Duración de cita viene de Servicio.duracionMinutos. Profesional solo pone rejilla con intervaloMinutos.
+- Disponibilidad con 5 preguntas en orden: 1. ¿Trabaja ese día? 2. ¿Bloqueo TENANT? 3. ¿Bloqueo PROFESIONAL? 4. ¿Dentro de horario y fuera de almuerzo? 5. ¿Choca con otra cita?
+- UX: Al crear profesional, defaults L-V 09:00-18:00 almuerzo 13:00-14:00 intervalo 30, Sábado 09:00-13:00 sin almuerzo, Domingo libre. Botón Copiar Lunes a Martes-Viernes. Día libre con switch Trabaja SI/NO. Bloqueo con botón Marcar no disponible, todo el día o parcial, motivo de lista.
+10. Horario por defecto se crea solo en el primer GET horario o primera disponibilidad: L-V 09:00-18:00 almuerzo 13:00-14:00 intervalo 30, Sabado 09:00-13:00 sin almuerzo, Domingo activo false. No se toco ProfesionalService.
+11. Duracion de cita viene de Servicio.duracionMinutos. Intervalo del profesional solo es la rejilla de inicios.
+12. Slot solo se crea si el servicio completo termina antes o justo en horaFin. Ejemplo cierre 17:00 y servicio 60 min: ultimo slot 16:00, no existe 16:30. horaFin es cierre, no ultima entrada.
+13. Disponibilidad aplica las 5 preguntas de REGLAS seccion 16 en orden: trabaja ese dia, bloqueo TENANT, bloqueo PROFESIONAL, dentro de horario y fuera de almuerzo, no choca con cita PENDIENTE o CONFIRMADA.
+14. Cita canal ADMIN nace CONFIRMADA. Cita canal ONLINE nace PENDIENTE. La pantalla publica ONLINE es Dia 5, hoy solo quedo el backend listo.
+15. Cancelar ADMIN: estado CANCELADA_POR_NEGOCIO, no toca puntaje ni contadores del cliente.
+16. Cancelar CLIENTE: solo si permiteCancelarCliente es true y faltan mas de horasLimiteCancelacionCliente, hoy 12. Estado CANCELADA_POR_CLIENTE y si baja puntaje segun politica. Si faltan 12 horas o menos, error 409 con mensaje Llama al negocio para cancelar.
+17. Completar registra ASISTIO y no-show registra NO_SHOW en contadores y puntaje del cliente usando la politica del tenant. Una cita ya cerrada no se puede volver a completar, cancelar ni reprogramar, para no duplicar puntaje.
+18. Reprogramar valida disponibilidad excluyendo la propia cita, mantiene el estado y recalcula fechaHoraFin con la duracion del servicio.
+19. Errores API con formato unico claro desde hoy: status, error, mensaje, path. El frontend muestra mensaje.
+- Archivos tocados Dia 4 manana:
+- Backend entity: HorarioProfesional.java, Bloqueo.java, Cita.java nuevos. PoliticaAntiNoShow.java actualizado con horasLimiteCancelacionCliente y permiteCancelarCliente.
+- Backend repository: HorarioProfesionalRepository.java, BloqueoRepository.java, CitaRepository.java nuevos.
+- Backend dto: HorarioDiaRequest, ActualizarHorarioRequest, HorarioDiaResponse, HorarioProfesionalResponse, BloqueoRequest, BloqueoResponse, CitaRequest, CitaResponse, CancelarCitaRequest, ReprogramarCitaRequest, SlotDisponibleResponse, DisponibilidadResponse, ErrorResponse.
+- Backend service: HorarioService.java, BloqueoService.java, CitaService.java nuevos.
+- Backend controller: HorarioController.java, BloqueoController.java, CitaController.java nuevos.
+- Backend config: ApiExceptionHandler.java nuevo, manejador global de errores.
+- Errores ya resueltos Dia 4 manana, no repetir:
+- Nombres de metodo repository derivados gigantes se cortaron al copiar y aparecio texto STRIPPED en BloqueoRepository y CitaRepository. Solucion: nombre corto mas @Query. Si vuelve a aparecer STRIPPED, parar y no dejarlo en el codigo.
+- Duration no tiene isAfter. Para comparar duraciones se usa compareTo.
+- El choque de cita daba 403 en vez de 409 porque la respuesta de error pasaba por la ruta interna de error sin usuario JWT y Seguridad la tapaba. Solucion: ApiExceptionHandler responde directo con JSON claro.
+- Que no exista slot 16:30 con cierre 17:00 no es error si el servicio dura mas de 30 minutos. Ver decision 3.
 
-
-Archivos tocados hoy (Día 3):
+Archivos tocados hoy:
 - Backend: entity/Cliente.java, entity/PoliticaAntiNoShow.java, repository/ClienteRepository.java, repository/PoliticaAntiNoShowRepository.java, dto/ClienteRequest.java, dto/ClienteResponse.java, dto/RegistrarEventoRequest.java, dto/PoliticaAntiNoShowRequest.java, dto/PoliticaAntiNoShowResponse.java, service/ClienteService.java, service/PoliticaAntiNoShowService.java, controller/ClienteController.java, controller/PoliticaAntiNoShowController.java
 - Frontend: models/cliente.model.ts, models/politica-anti-no-show.model.ts, services/cliente.service.ts, services/politica-anti-no-show.service.ts, pages/clientes/clientes.ts, clientes.html, clientes.scss, app.routes.ts con ruta /clientes
 - REGLAS.md -> agregadas secciones 13 y 14 Clientes + Score
@@ -40,13 +69,17 @@ Archivos tocados hoy (Día 3):
 - REGLAS.md -> agregadas secciones 10 Fotos, 11 Inputs de archivo, 12 Estilos y nombres.
 - CONTEXT.md -> este bloque actualizado.
 
-
 Reglas nuevas que no se deben romper:
 - Foto: @Column TEXT en foto_url, nunca varchar(255). Formatos JPG, PNG, WebP, GIF. Recomendado JPG. Max 1 MB.
 - Input file: nunca visible con estilo por defecto. Siempre input hidden + button con cursor-pointer, hover, active.
 - Estilos: siempre .scss. Páginas siempre nombre.ts + nombre.html + nombre.scss. En .ts: templateUrl './nombre.html', styleUrl './nombre.scss'.
 - Si Copilot marca error en styleUrl, primero verificar que el archivo exista con esa extensión.
 - Clientes: nunca editar puntaje a mano, solo por registrar-evento. Nunca borrar físico, solo desactivar. Nunca bloqueo automático. 
+
+Pendiente inmediato:
+    1. Dia 4 tarde: Frontend Horarios + Bloqueos + Citas, visible en celular. Dashboard activa tarjeta Citas. Panel Hoy completo NO se llena hoy, va en Dia 10 Pulir.
+    2. Pendiente conocido que no bloquea la tarde: error sin token o con token vencido todavia puede salir 403 vacio desde Seguridad. Se corrige revisando SecurityConfig.java a la vista, sin adivinar.
+      - Futuro prohibido en Dia 4, sigue en REGLAS seccion 17: turnos rotativos, bloqueo recurrente, multiples sucursales, calendario drag and drop, Panel Hoy completo, pantalla de editar Politica Anti-No-Show.
 
 ## Proyecto
 QPuntual es un Micro-SaaS de agendamiento anti-no-show para clínicas, salones de belleza y veterinarias en Ecuador.
@@ -98,7 +131,7 @@ Meta: V1 terminada, bonita y vendible, no solo MVP. Lo que vende es que sea muy 
     - Frontend: AuthService, login, register, dashboard, authGuard. Plantilla Tailwind aplicada. Inputs con label arriba, botón azul, cursor-pointer.
     - Bugs de Día 1 ya corregidos: tema Material, animaciones deprecated quitadas, tsconfig rootDir, nombres formControlName iguales en .html y .ts.
     - Commit pendiente: "Dia 1: Auth JWT + login register + plantilla Tailwind"
-- Día - 14 Dic 2026
+- Día 2 HECHO:
   - Aclarado almacenamiento de fotos: FileReader.readAsDataURL convierte la foto a base64, backend la guarda en foto_url TEXT, frontend la muestra con <img [src]="fotoUrl">. No se guarda path C:\... por seguridad del navegador.
   - Corregido UX de foto: antes se veía "Seleccionar archivo Ningún archivo seleccionado" como texto. Ahora botón azul "Elegir foto / Cambiar foto" con cursor de manito y nombre del archivo abajo.
   - Estandarizado frontend a .scss: profesionales.css debe renombrarse a profesionales.scss para que coincida con styleUrl en profesionales.ts línea 12. Se elimina uso de .css y de .component.ts.
@@ -154,6 +187,15 @@ Meta: V1 terminada, bonita y vendible, no solo MVP. Lo que vende es que sea muy 
 - Backend: correr Spring Boot con Java, solo Postgres en Docker
 - Commit: cd C:\Apps\qpuntual, git add ., git commit -m "mensaje", git push
 - Reiniciar TS en VS Code: Ctrl + Shift + P, TypeScript: Restart TS Server
+
+## FUTURO - NO ES OLVIDO, ES DESPUÉS DE V1:
+- Turnos rotativos, horarios que cambian cada semana
+- Bloqueo recurrente tipo todos los primeros lunes del mes
+- Múltiples sucursales
+- Calendario drag and drop para mover citas
+- Panel Hoy completo en Dashboard con citas del día y clientes en riesgo, va en Día 10 Pulir
+- Pantalla de editar Política Anti-No-Show, va en Día 10 Pulir, hoy solo por Postman
+- Todo esto NO se hace en Día 4, para no convertir la configuración en tela araña. Tablas ya quedan listas para agregarlo sin refactorizar.
 
 ## Reglas para el asistente en nuevo chat
 - NO volver a preguntar: máquina, versiones, tiempo, scope A-J, roles, WhatsApp, pagos, diseño, negocios demo. Todo ya está arriba.

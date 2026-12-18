@@ -215,3 +215,100 @@ Ruta base: frontend/src/app/
 - Tarjetas: emoji grande + nombre + 1 línea pequeña de qué hace. Todas con cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation.
 - Tarjeta Próximamente: bg-slate-100, text-gray-400, opacity-60, sin routerLink, solo muestra qué viene en el siguiente día. Se usa para no perder de vista el avance.
 - Panel Hoy: Se queda vacío con texto placeholder hasta Día 4. En Día 10 se llena con citas del día, clientes en riesgo y resumen. PROHIBIDO llenarlo antes de tener API Citas.
+
+## 16. Citas - Parametrización cerrada V1 - Día 4
+
+### Tablas V1 - No crear más tablas para esto
+- HorarioProfesional: 1 fila por profesional por día de semana. Campos: profesionalId, diaSemana 1 Lunes a 7 Domingo, activo boolean, horaInicio, horaFin, horaInicioAlmuerzo nullable, horaFinAlmuerzo nullable, intervaloMinutos 15 / 30 / 60.
+- Si no hay fila o activo = false, ese día es libre y NO aparece para reservar.
+- Almuerzo: Si horaInicioAlmuerzo es null, ese profesional no tiene almuerzo ese día. Si tiene valor, ese bloque no es reservable.
+- Bloqueo: 1 sola tabla para todo. Campos: tipo PROFESIONAL o TENANT, profesionalId null si es TENANT, fechaInicio, fechaFin, horaInicio null = todo el día, horaFin null = todo el día, motivo VACACIONES / PERMISO / CAPACITACION / ARREGLO_LOCAL / CALAMIDAD / OTRO, notas.
+- PROHIBIDO crear BloqueoProfesional y BloqueoTenant separados. Es una sola tabla.
+- Cita: Campos: clienteId, profesionalId, servicioId, fechaHoraInicio, fechaHoraFin, estado PENDIENTE / CONFIRMADA / COMPLETADA / NO_SHOW / CANCELADA_POR_CLIENTE / CANCELADA_POR_NEGOCIO, canal ADMIN / ONLINE, motivoCancelacion texto libre.
+- Duración: fechaHoraFin - fechaHoraInicio = Servicio.duracionMinutos. PROHIBIDO usar intervalo del profesional como duración de cita. Intervalo solo es la rejilla.
+
+### Disponibilidad - Algoritmo cerrado, 5 preguntas en orden
+1. ¿Trabaja ese día? Si HorarioProfesional activo = false, no hay cupo.
+2. ¿Hay Bloqueo TENANT en esa fecha / hora? Si sí, no hay cupo.
+3. ¿Hay Bloqueo PROFESIONAL en esa fecha / hora? Si sí, no hay cupo.
+4. ¿Está dentro de horaInicio - horaFin y fuera de almuerzo? Si no, no hay cupo.
+5. ¿Choca con otra Cita en PENDIENTE o CONFIRMADA? Si sí, no hay cupo.
+- PROHIBIDO overbooking en V1.
+
+### Cancelación - Decisión cerrada
+- Admin / dueño puede cancelar siempre, sin penalización para cliente, estado CANCELADA_POR_NEGOCIO.
+- Cliente puede cancelar solo si faltan más de horasLimiteCancelacionCliente = 12 horas, estado CANCELADA_POR_CLIENTE, sí baja puntaje -10 como en Sección 13.
+- Cliente con menos de 12 horas: NO se muestra botón de cancelar, se muestra texto Llama al negocio.
+- Campos en PoliticaAntiNoShow: horasLimiteCancelacionCliente = 12, permiteCancelarCliente = true. PROHIBIDO crear tabla nueva para esto.
+
+### UX Configuración - Para que no sea tela araña
+- Al crear profesional, crear horario por defecto automático, no formulario en blanco: L-V 09:00-18:00 almuerzo 13:00-14:00 intervalo 30, Sábado 09:00-13:00 sin almuerzo, Domingo activo = false.
+- Botón obligatorio: Copiar Lunes a Martes-Viernes y Copiar a días laborables. Un clic, no 5 formularios.
+- Día libre con switch Trabaja este día SI / NO. NO se borra la fila, solo activo = false.
+- Bloqueo con botón Marcar no disponible: elige fecha, elige Todo el día o Solo unas horas, elige motivo de lista, guardar.
+- PROHIBIDO pedir horaInicio y horaFin obligatorios si es todo el día.
+
+## 17. FUTURO - NO ES OLVIDO, ES DESPUÉS DE V1 - PROHIBIDO HACER EN DÍA 4
+- Esta lista es compromiso, no se bota. Se hace después de V1 vendible, en Día 10 Pulir o V2.
+- Turnos rotativos y horarios que cambian cada semana.
+- Bloqueo recurrente, Ej: todos los primeros lunes del mes, todos los domingos.
+- Múltiples sucursales por tenant.
+- Calendario drag and drop para mover citas con el mouse.
+- Panel Hoy completo en Dashboard: citas del día, pendientes, confirmadas, clientes en riesgo.
+- Pantalla de editar Política Anti-No-Show en frontend. Hoy solo por Postman.
+- PROHIBIDO hacer cualquiera de estos en Día 4. Si alguien lo pide en Día 4, se responde: está en Sección 17, va después de V1.
+- Las tablas de Sección 16 ya están pensadas para agregar esto sin refactorizar: Bloqueo puede agregar campo recurrencia después, Horario puede agregar fechaVigencia después, sin romper lo de V1.
+
+## 18. Dia 4 manana - Backend Horario + Bloqueo + Cita + Errores - Decision cerrada
+
+### Archivos exactos
+- entity/HorarioProfesional.java, entity/Bloqueo.java, entity/Cita.java
+- repository/HorarioProfesionalRepository.java, repository/BloqueoRepository.java, repository/CitaRepository.java
+- service/HorarioService.java, service/BloqueoService.java, service/CitaService.java
+- controller/HorarioController.java, controller/BloqueoController.java, controller/CitaController.java
+- config/ApiExceptionHandler.java y dto/ErrorResponse.java para errores de toda la API
+- PoliticaAntiNoShow suma solo 2 campos: horasLimiteCancelacionCliente int default 12, permiteCancelarCliente boolean default true. Getter exacto: isPermiteCancelarCliente(). PROHIBIDO crear tabla nueva para esto.
+
+### Endpoints exactos
+- GET /api/horarios/profesional/{profesionalId} -> horario de 7 dias, crea defaults si no existen
+- PUT /api/horarios/profesional/{profesionalId} -> body con lista dias
+- POST /api/bloqueos -> 201. GET /api/bloqueos -> lista del tenant. DELETE /api/bloqueos/{id} -> 204, borrado fisico del bloqueo
+- GET /api/citas/disponibilidad con parametros profesionalId, servicioId y fecha en formato YYYY-MM-DD
+- POST /api/citas -> 201. GET /api/citas con fecha y profesionalId opcionales. GET /api/citas/{id}
+- POST /api/citas/{id}/cancelar -> body quien ADMIN o CLIENTE, motivoCancelacion
+- POST /api/citas/{id}/reprogramar -> body fechaHoraInicio
+- POST /api/citas/{id}/completar y POST /api/citas/{id}/no-show
+- Todo filtrado por tenant con TenantHelper. PROHIBIDO devolver datos de otro tenant.
+
+### Horario y disponibilidad
+- Defaults al primer GET: L-V 09:00-18:00 almuerzo 13:00-14:00 intervalo 30, Sabado 09:00-13:00 sin almuerzo, Domingo activo false. No se crea el horario dentro de ProfesionalService en V1.
+- intervaloMinutos solo puede ser 15, 30 o 60 y solo marca la rejilla de inicios. La duracion real es Servicio.duracionMinutos.
+- Un slot existe solo si inicio mas duracion del servicio es menor o igual a horaFin. horaFin es hora de cierre, no hora de ultima entrada.
+- Disponibilidad aplica en orden las 5 preguntas de la seccion 16. Sin cupo se devuelve lista slots vacia con 200, no error.
+- Choque solo contra citas PENDIENTE o CONFIRMADA. Cita cancelada libera el slot. PROHIBIDO overbooking en V1.
+
+### Bloqueo
+- Una sola tabla bloqueos. tipo PROFESIONAL exige profesionalId. tipo TENANT lleva profesionalId null.
+- horaInicio y horaFin null significa todo el dia. Si va una hora, van las dos y horaInicio menor que horaFin.
+- motivo solo de la lista de la seccion 16: VACACIONES, PERMISO, CAPACITACION, ARREGLO_LOCAL, CALAMIDAD, OTRO.
+
+### Cita, estados y puntaje
+- canal ADMIN nace CONFIRMADA. canal ONLINE nace PENDIENTE.
+- Solo una cita PENDIENTE o CONFIRMADA se puede cancelar, reprogramar, completar o marcar no-show. Estado cerrado devuelve 409.
+- Cancelar ADMIN: CANCELADA_POR_NEGOCIO, sin tocar puntaje ni contadores del cliente.
+- Cancelar CLIENTE: solo si permiteCancelarCliente es true y falta mas de horasLimiteCancelacionCliente. Si no, 409 con mensaje Llama al negocio para cancelar. Si si cancela: CANCELADA_POR_CLIENTE, totalCitas mas 1, citasCanceladas mas 1, puntaje menos penalizacionCancelado de la politica.
+- Completar: COMPLETADA, totalCitas mas 1, citasCompletadas mas 1, puntaje mas bonificacionAsistencia, maximo 100.
+- No-show: NO_SHOW, totalCitas mas 1, citasNoShow mas 1, puntaje menos penalizacionNoShow, minimo 0.
+- Reprogramar valida disponibilidad excluyendo la propia cita y recalcula fechaHoraFin con Servicio.duracionMinutos.
+
+### Errores API - Formato unico obligatorio
+- Toda respuesta de error de controllers lleva: status, error, mensaje, path. Ejemplo: status 409, error CONFLICT, mensaje Ese horario ya esta ocupado, path /api/citas.
+- El frontend muestra el campo mensaje al usuario. PROHIBIDO mostrar solo el codigo 403 o 409 sin mensaje.
+- 400: falta parametro, parametro mal formado, JSON o fecha mal formada, datos invalidos. 401: token invalido o vencido. 403: sin permiso. 404: ruta o recurso no encontrado. 405: metodo no permitido. 409: choque de horario, bloqueo, almuerzo, fuera de horario o cita ya cerrada. 500: error interno, se revisa consola del backend.
+- El manejador unico es config/ApiExceptionHandler.java. PROHIBIDO crear un formato de error distinto por controller.
+- Pendiente conocido: el rechazo sin token o con token vencido ocurre en Seguridad antes de controllers y todavia puede salir 403 vacio. Se corrige con SecurityConfig.java a la vista.
+
+### Repository - Nombres cortos obligatorios
+- PROHIBIDO crear metodos derivados con nombre gigante. Se cortan al copiar y rompen el archivo.
+- Si la consulta es larga, nombre corto en ingles mas @Query. Ejemplos cerrados: BloqueoRepository.findOnDate, CitaRepository.findByTenantAndRange, CitaRepository.findOverlapping.
+- Si en un archivo pegado aparece texto STRIPPED, ese archivo esta mal. Parar, no compilar y pedir el archivo corregido.

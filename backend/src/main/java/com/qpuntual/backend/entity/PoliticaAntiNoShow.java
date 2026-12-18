@@ -48,6 +48,12 @@ public class PoliticaAntiNoShow {
     @Column(name = "umbral_muy_riesgoso", nullable = false)
     private int umbralMuyRiesgoso = 30;
 
+    @Column(name = "horas_limite_cancelacion_cliente", nullable = false, columnDefinition = "integer default 12")
+    private int horasLimiteCancelacionCliente = 12;
+
+    @Column(name = "permite_cancelar_cliente", nullable = false, columnDefinition = "boolean default true")
+    private boolean permiteCancelarCliente = true;
+
     public PoliticaAntiNoShow() {
     }
 
@@ -129,5 +135,21 @@ public class PoliticaAntiNoShow {
 
     public void setUmbralMuyRiesgoso(int umbralMuyRiesgoso) {
         this.umbralMuyRiesgoso = umbralMuyRiesgoso;
+    }
+
+    public int getHorasLimiteCancelacionCliente() {
+        return horasLimiteCancelacionCliente;
+    }
+
+    public void setHorasLimiteCancelacionCliente(int horasLimiteCancelacionCliente) {
+        this.horasLimiteCancelacionCliente = horasLimiteCancelacionCliente;
+    }
+
+    public boolean isPermiteCancelarCliente() {
+        return permiteCancelarCliente;
+    }
+
+    public void setPermiteCancelarCliente(boolean permiteCancelarCliente) {
+        this.permiteCancelarCliente = permiteCancelarCliente;
     }
 }
