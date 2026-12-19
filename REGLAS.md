@@ -362,3 +362,60 @@ Ruta base: frontend/src/app/
 ### Pendientes que no se deben olvidar
 - Los services apuntan a localhost:8080. Para celular fisico hay que centralizar la direccion de la API con la IP de la compu antes de probar. PROHIBIDO cambiar un solo service y dejar los demas en localhost.
 - Panel Hoy completo va en Dia 10 Pulir. En Dashboard solo queda el texto avisando eso.
+
+## 20. Dia 5 manana - Reserva publica backend - Decision cerrada
+
+### Archivos y rutas exactas
+- dto/NegocioPublicoResponse.java: nombreNegocio, slug, telefono
+- dto/ServicioPublicoResponse.java: id, nombre, descripcion, duracionMinutos int, precio BigDecimal
+- dto/ProfesionalPublicoResponse.java: id, nombre, especialidad, fotoUrl
+- dto/ReservaPublicaResponse.java: negocio, servicios, profesionales
+- dto/ReservaPublicaRequest.java: servicioId, profesionalId, fechaHoraInicio, clienteNombre, clienteTelefono
+- dto/ReservaPublicaCreadaResponse.java: citaId, estado, negocioNombre, servicioNombre, profesionalNombre, fechaHoraInicio, fechaHoraFin, clienteNombre
+- dto/MiNegocioResponse.java: nombreNegocio, slug, telefono
+- service/ReservaPublicaService.java
+- controller/ReservaPublicaController.java con ruta /api/public/reserva
+- controller/NegocioController.java con ruta /api/mi-negocio
+- PROHIBIDO crear tabla nueva para reserva publica en V1.
+
+### Endpoints - Decision cerrada
+- GET /api/public/reserva/{slug} -> publico sin login. Negocio, servicios activos y profesionales activos con foto, en una sola llamada.
+- GET /api/public/reserva/{slug}/disponibilidad?profesionalId=&servicioId=&fecha=YYYY-MM-DD -> publico sin login. Devuelve DisponibilidadResponse igual que admin.
+- POST /api/public/reserva/{slug}/citas -> publico sin login. Devuelve 201 ReservaPublicaCreadaResponse con estado PENDIENTE.
+- GET /api/mi-negocio -> con token. Devuelve nombreNegocio, slug y telefono del tenant logueado.
+- POST /api/citas/{id}/confirmar -> con token. Solo pasa PENDIENTE a CONFIRMADA. Si no esta pendiente responde 409.
+- Link publico final: qpuntual.app/r/{slug}. Ruta frontend local: /r/{slug}. PROHIBIDO inventar otra ruta.
+
+### Seguridad publica - No negociable
+- En SecurityConfig solo son publicos /api/auth/**, /api/public/**, /actuator/health y /actuator/info. Todo lo demas pide token.
+- Sin token responde 401 JSON y sin permiso responde 403 JSON, siempre con status, error, mensaje y path. PROHIBIDO volver a dejar error vacio.
+- El slug manda el tenant. Se busca en minusculas y sin espacios. Slug inexistente o tenant activo false responde 404 Negocio no encontrado.
+- Servicio y profesional deben pertenecer a ese tenant y estar activos. Si no, 404. PROHIBIDO confiar en IDs que manda el frontend.
+- Lo publico solo expone nombreNegocio, slug, telefono del negocio, servicios activos y profesionales activos con foto.
+- PROHIBIDO exponer en lo publico: email del negocio, tenantId, lista de clientes, puntaje, contadores, notas ni datos de otro tenant.
+- ReservaPublicaController no lleva @CrossOrigin. Manda el CORS global de SecurityConfig.
+- CORS de desarrollo permite localhost:4200, 127.0.0.1:4200 e IP privada de la compu en puerto 4200 para probar en celular. Antes de deploy se cambia al dominio real.
+
+### Reutilizacion de CitaService - Decision cerrada
+- CitaService tiene disponibilidad(Tenant tenant, UUID profesionalId, UUID servicioId, LocalDate fecha) y crear(Tenant tenant, CitaRequest request).
+- Los metodos admin disponibilidad(...) y crear(...) delegan usando tenantHelper.getTenant().
+- PROHIBIDO duplicar en ReservaPublicaService la logica de horario, almuerzo, bloqueos o choque de citas. Esa logica vive solo en CitaService.motivoNoDisponible.
+- El POST publico vuelve a validar disponibilidad dentro de CitaService.crear. Si la hora se ocupo responde 409.
+
+### Cliente publico - Decision cerrada
+- Solo se pide clienteNombre y clienteTelefono. Sin cuenta, sin email, sin contrasena.
+- Nombre se limpia de espacios y debe tener minimo 3 caracteres.
+- Telefono se normaliza a formato 09xxxxxxxx. Se acepta 0991234567, +593991234567, con espacios y 991234567. Otro formato responde 400.
+- Cliente se busca por telefono normalizado dentro del mismo tenant, usando ClienteRepository.findByTenantId.
+- Si ya existe se reutiliza, conserva puntaje e historial, se actualiza nombre y telefono normalizado, y si estaba desactivado se reactiva.
+- Si no existe se crea con email null, notas null, activo true y puntajeInicial de PoliticaAntiNoShow. Si no hay politica, 100.
+- Si el puntaje es menor a umbralMuyRiesgoso de la politica, o menor a 30 si no hay politica, no reserva online. Responde 409 Para reservar, llama o escribe al negocio. PROHIBIDO mostrarle su puntaje o nivel.
+- Maximo 3 citas futuras activas por cliente en el mismo negocio, contando PENDIENTE y CONFIRMADA. Si ya tiene 3 responde 409.
+
+### Reglas de reserva online
+- Cita online siempre canal ONLINE y estado PENDIENTE.
+- Anticipacion minima 1 hora. Disponibilidad publica no ofrece slots que empiecen antes de ahora mas 60 minutos, y el POST tambien lo valida.
+- Ventana maxima 60 dias. Fecha pasada responde 400. Fecha mayor a 60 dias responde 400.
+- Duracion sigue saliendo de Servicio.duracionMinutos. Intervalo del profesional solo es la rejilla.
+- Sin cancelacion publica en Dia 5. Eso necesita link con token seguro y va despues. Hoy el cliente llama o escribe al negocio.
+- PROHIBIDO agregar captcha, codigo por telefono, pago o email obligatorio en Dia 5.

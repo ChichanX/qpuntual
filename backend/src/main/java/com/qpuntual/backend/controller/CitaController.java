@@ -63,4 +63,9 @@ public class CitaController {
     public CitaResponse noShow(@PathVariable UUID id) {
         return citaService.noShow(id);
     }
+
+    @PostMapping("/{id}/confirmar")
+    public ResponseEntity<CitaResponse> confirmar(@PathVariable UUID id) {
+        return ResponseEntity.ok(citaService.confirmar(id));
+    }
 }

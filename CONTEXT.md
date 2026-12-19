@@ -9,7 +9,8 @@
 - Backend Horario + Bloqueo + Cita base funcionando y probado en Postman. Falta Dia 4 tarde frontend.
 - Hasta donde llegamos: Dia 4 tarde frontend implementado. Dashboard ya tiene tarjeta Citas activa. Agenda, Horas libres, Agendar, Detalle, Horarios y Dias libres creados.
 - Prueba reportada por Cristian: flujo Agendar cita completo OK. El modal queda pegado a la parte inferior y asi se puede seguir todo el flujo. Decision: NO aplicar la propuesta de pantalla completa. Solo se revisa en Dia 10 Pulir si en celular real molesta.
-- Dia 4 TERMINADO
+- Backend de reserva publica implementado y probado en Postman. Las 9 pruebas salieron como se esperaba.
+- Dia 5 Mañana TERMINADO
 
 
 Lo que está funcionando:
@@ -29,6 +30,16 @@ Lo que está funcionando:
 - Detalle de cita al tocar la tarjeta: Llamar, Cambiar hora tocando una hora libre, Cancelar con motivo en botones. Asistio y No vino solo aparecen desde 30 minutos antes de la cita.
 - Horarios: profesional por foto, 7 dias con Trabaja, desde, hasta, almuerzo, intervalo general 15, 30 o 60 y boton Copiar lunes a martes-viernes.
 - Dias libres: Todo el negocio o un profesional, un dia o varios dias, todo el dia o solo unas horas, motivo en botones y lista de proximos con eliminar confirmado.
+- GET /api/public/reserva/{slug} sin login devuelve negocio, servicios activos y profesionales activos con fotoUrl, solo de ese tenant.
+- GET /api/public/reserva/{slug}/disponibilidad?profesionalId=&servicioId=&fecha=YYYY-MM-DD sin login devuelve horas libres, sin ofrecer horas que empiecen en menos de 1 hora.
+- POST /api/public/reserva/{slug}/citas sin login crea la cita canal ONLINE y estado PENDIENTE. Devuelve 201.
+- Si la hora ya fue tomada responde 409 Ese horario ya esta ocupado. El POST vuelve a validar disponibilidad, no confia en el frontend.
+- Cliente publico se reconoce por telefono dentro del negocio. 0991234567 y +593991234567 son el mismo cliente, no se duplica y conserva puntaje e historial.
+- Cliente nuevo se crea solo con nombre y telefono, con puntajeInicial de la politica del negocio.
+- Telefono invalido responde 400. Slug inexistente o negocio inactivo responde 404 Negocio no encontrado.
+- GET /api/mi-negocio con token devuelve nombreNegocio, slug y telefono del negocio logueado, para armar y copiar su link en la tarde.
+- POST /api/citas/{id}/confirmar con token pasa una cita PENDIENTE a CONFIRMADA. En agenda ya se ve la cita online pendiente y se puede confirmar por Postman.
+- Sin token en ruta protegida ya responde 401 JSON con status, error, mensaje y path. Quedo cerrado el pendiente del 403 vacio.
 
 
 Lo que se decidió :
@@ -69,7 +80,7 @@ Decisión Día 4 congelada 14 Dic:
 - El choque de cita daba 403 en vez de 409 porque la respuesta de error pasaba por la ruta interna de error sin usuario JWT y Seguridad la tapaba. Solucion: ApiExceptionHandler responde directo con JSON claro.
 - Que no exista slot 16:30 con cierre 17:00 no es error si el servicio dura mas de 30 minutos. Ver decision 3.
 
-Archivos tocados hoy:
+Archivos tocados o creados:
 - Backend: entity/Cliente.java, entity/PoliticaAntiNoShow.java, repository/ClienteRepository.java, repository/PoliticaAntiNoShowRepository.java, dto/ClienteRequest.java, dto/ClienteResponse.java, dto/RegistrarEventoRequest.java, dto/PoliticaAntiNoShowRequest.java, dto/PoliticaAntiNoShowResponse.java, service/ClienteService.java, service/PoliticaAntiNoShowService.java, controller/ClienteController.java, controller/PoliticaAntiNoShowController.java
 - Frontend: models/cliente.model.ts, models/politica-anti-no-show.model.ts, services/cliente.service.ts, services/politica-anti-no-show.service.ts, pages/clientes/clientes.ts, clientes.html, clientes.scss, app.routes.ts con ruta /clientes
 - REGLAS.md -> agregadas secciones 13 y 14 Clientes + Score
@@ -82,6 +93,14 @@ Archivos tocados hoy:
 - Frontend services: horario.service.ts, bloqueo.service.ts, cita.service.ts
 - Frontend pages: citas/citas.ts, citas/citas.html, citas/citas.scss, horarios/horarios.ts, horarios/horarios.html, horarios/horarios.scss, bloqueos/bloqueos.ts, bloqueos/bloqueos.html, bloqueos/bloqueos.scss
 - Frontend actualizados: app.routes.ts con rutas citas, horarios y bloqueos. dashboard.html con Citas activa y Panel Hoy movido a Dia 10.
+- Backend dto: NegocioPublicoResponse.java, ServicioPublicoResponse.java, ProfesionalPublicoResponse.java, ReservaPublicaResponse.java, ReservaPublicaRequest.java, ReservaPublicaCreadaResponse.java, MiNegocioResponse.java
+- Backend service: ReservaPublicaService.java
+- Backend controller: ReservaPublicaController.java, NegocioController.java
+- repository/ClienteRepository.java: agregado findByTenantId(UUID tenantId)
+- service/CitaService.java: nuevos metodos disponibilidad(Tenant, ...) y crear(Tenant, ...). Admin sigue entrando con tenant del token. Agregado confirmar(UUID id)
+- controller/CitaController.java: agregado POST /{id}/confirmar
+- config/SecurityConfig.java: /api/public/** publico, CORS para localhost e IP local de la compu en puerto 4200, errores 401 y 403 en JSON
+
 
 Reglas nuevas que no se deben romper:
 - Foto: @Column TEXT en foto_url, nunca varchar(255). Formatos JPG, PNG, WebP, GIF. Recomendado JPG. Max 1 MB.
@@ -90,15 +109,23 @@ Reglas nuevas que no se deben romper:
 - Si Copilot marca error en styleUrl, primero verificar que el archivo exista con esa extensión.
 - Clientes: nunca editar puntaje a mano, solo por registrar-evento. Nunca borrar físico, solo desactivar. Nunca bloqueo automático. 
 - Datos exactos que no se deben volver a inventar: ServicioService.listar, ProfesionalService.listar y ClienteService.listar. La interface Servicio vive en servicio.service.ts y Profesional vive en profesional.service.ts. Cliente vive en models/cliente.model.ts. Cliente nuevo rapido usa ClienteService.crear con nombre, telefono, email null y notas null.
+- Link final: qpuntual.app/r/{slug}. En local la ruta frontend sera /r/{slug}. El dominio llega en deploy, la ruta no cambia.
+- Cita online siempre nace PENDIENTE. El dueno confirma o cancela. Nadie se auto-confirma.
+- Cliente publico solo pone nombre y telefono. Sin cuenta, sin email, sin contrasena.
+- Anticipacion minima online 1 hora. Ventana maxima 60 dias. Maximo 3 citas futuras activas por telefono en el mismo negocio.
+- Cliente con puntaje menor a umbralMuyRiesgoso no reserva online, solo por llamada o escribiendo al negocio. No se le muestra su puntaje.
+- Lo publico nunca expone email del negocio, tenantId, lista de clientes ni puntajes.
 
 
 Pendiente inmediato:
-    1. Terminar prueba de cierre de 5 puntos si alguno no quedo probado: Horas libres agendando desde una hora, Cambiar hora, Cancelar y que la hora vuelva libre, guardar Horarios y ver el cambio, crear Dia libre y ver que desaparecen horas.
-    2. Celular fisico todavia no prueba bien porque los services apuntan a localhost:8080. Antes de probar en telefono real hay que centralizar la direccion de la API con la IP de la compu, no cambiar service por service a ciegas.
-    3. app.routes.ts sigue sin guard, igual que estaba. El backend protege la API con token. Revisar guard antes de vender o en Dia 10 Pulir.
-    4. Sigue pendiente de la manana: error sin token o token vencido puede salir 403 vacio desde Seguridad. Se corrige con SecurityConfig.java a la vista.
-- Siguiente objetivo despues de la prueba de cierre: Dia 5 reserva publica online, usando canal ONLINE que ya nace PENDIENTE en backend.
-- Futuro que NO se hizo hoy: Panel Hoy completo Dia 10, boton WhatsApp Dia 8, vista de mes, arrastrar citas, columnas por profesional, turnos rotativos, bloqueo recurrente y multiples sucursales.
+    1. Falta Dia 5 tarde: pantalla publica /r/{slug} sin login, elegir servicio, profesional por foto, fecha, hora, nombre y telefono, y pantalla de reserva recibida.
+    2. Falta boton Confirmar cita en el detalle de agenda cuando la cita esta PENDIENTE, usando POST /api/citas/{id}/confirmar que ya existe.
+    3. Falta mostrar y copiar el link publico del negocio usando GET /api/mi-negocio.
+    4. Para probar en celular fisico hay que centralizar la direccion de la API con la IP de la compu. PROHIBIDO cambiar un solo service y dejar los demas en localhost.
+    5. app.routes.ts sigue sin guard. El backend protege la API con token. Revisar guard antes de vender o en Dia 10 Pulir.
+    6. Antes de deploy, CORS debe quedar solo con el dominio real. Los patrones de IP local son solo para desarrollo.
+- Siguiente objetivo exacto: Dia 5 tarde frontend reserva publica /r/{slug} + boton Confirmar en agenda + copiar link del negocio. Verificacion en celular en incognito, sin loguearse, viendo la foto del profesional.
+- Futuro que NO se hizo hoy: cancelacion publica con link y token, captcha, codigo por telefono, pago por transferencia, boton WhatsApp Dia 8, Panel Hoy completo Dia 10, dominio y deploy.
 
 ## Proyecto
 QPuntual es un Micro-SaaS de agendamiento anti-no-show para clínicas, salones de belleza y veterinarias en Ecuador.

@@ -43,12 +43,17 @@ public class CitaService {
     }
 
     public DisponibilidadResponse disponibilidad(UUID profesionalId, UUID servicioId, LocalDate fecha) {
-        if (profesionalId == null || servicioId == null || fecha == null) {
+        return disponibilidad(tenantHelper.getTenant(), profesionalId, servicioId, fecha);
+    }
+
+    public DisponibilidadResponse disponibilidad(Tenant tenant, UUID profesionalId, UUID servicioId,
+            LocalDate fecha) {
+        if (tenant == null || profesionalId == null || servicioId == null || fecha == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "profesionalId, servicioId y fecha son obligatorios");
         }
-        Profesional profesional = validarProfesional(profesionalId);
-        Servicio servicio = validarServicio(servicioId);
+        Profesional profesional = validarProfesional(profesionalId, tenant.getId());
+        Servicio servicio = validarServicio(servicioId, tenant.getId());
         int diaSemana = fecha.getDayOfWeek().getValue();
         HorarioProfesional horario = horarioService.obtenerOCrearEntidades(profesional).stream()
                 .filter(h -> h.getDiaSemana() == diaSemana).findFirst().orElse(null);
@@ -60,7 +65,7 @@ public class CitaService {
         while (!cursor.plusMinutes(servicio.getDuracionMinutos()).isAfter(horario.getHoraFin())) {
             LocalDateTime inicio = LocalDateTime.of(fecha, cursor);
             LocalDateTime fin = inicio.plusMinutes(servicio.getDuracionMinutos());
-            if (motivoNoDisponible(profesional, inicio, fin, null) == null) {
+            if (motivoNoDisponible(tenant.getId(), profesional, inicio, fin, null) == null) {
                 slots.add(new SlotDisponibleResponse(cursor.toString(), inicio, fin));
             }
             cursor = cursor.plusMinutes(horario.getIntervaloMinutos());
@@ -69,7 +74,11 @@ public class CitaService {
     }
 
     public CitaResponse crear(CitaRequest request) {
-        if (request == null || request.clienteId() == null || request.profesionalId() == null
+        return crear(tenantHelper.getTenant(), request);
+    }
+
+    public CitaResponse crear(Tenant tenant, CitaRequest request) {
+        if (tenant == null || request == null || request.clienteId() == null || request.profesionalId() == null
                 || request.servicioId() == null || request.fechaHoraInicio() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "clienteId, profesionalId, servicioId y fechaHoraInicio son obligatorios");
@@ -77,20 +86,20 @@ public class CitaService {
         if (!request.fechaHoraInicio().isAfter(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cita debe ser en el futuro");
         }
-        Cliente cliente = validarCliente(request.clienteId());
+        Cliente cliente = validarCliente(request.clienteId(), tenant.getId());
         if (!cliente.isActivo()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cliente desactivado");
         }
-        Profesional profesional = validarProfesional(request.profesionalId());
-        Servicio servicio = validarServicio(request.servicioId());
+        Profesional profesional = validarProfesional(request.profesionalId(), tenant.getId());
+        Servicio servicio = validarServicio(request.servicioId(), tenant.getId());
         LocalDateTime fin = request.fechaHoraInicio().plusMinutes(servicio.getDuracionMinutos());
-        String motivo = motivoNoDisponible(profesional, request.fechaHoraInicio(), fin, null);
+        String motivo = motivoNoDisponible(tenant.getId(), profesional, request.fechaHoraInicio(), fin, null);
         if (motivo != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, motivo);
         }
         Cita.Canal canal = request.canal() == null ? Cita.Canal.ADMIN : parseCanal(request.canal());
         Cita cita = new Cita();
-        cita.setTenant(tenantHelper.getTenant());
+        cita.setTenant(tenant);
         cita.setCliente(cliente);
         cita.setProfesional(profesional);
         cita.setServicio(servicio);
@@ -116,6 +125,15 @@ public class CitaService {
 
     public CitaResponse obtener(UUID id) {
         return toResponse(validarCita(id));
+    }
+
+    public CitaResponse confirmar(UUID id) {
+        Cita cita = validarCita(id);
+        if (cita.getEstado() != Cita.Estado.PENDIENTE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Solo se puede confirmar una cita pendiente");
+        }
+        cita.setEstado(Cita.Estado.CONFIRMADA);
+        return toResponse(citaRepository.save(cita));
     }
 
     public CitaResponse cancelar(UUID id, CancelarCitaRequest request) {
@@ -155,7 +173,8 @@ public class CitaService {
         Cita cita = validarCita(id);
         validarEstadoCancelable(cita);
         LocalDateTime fin = request.fechaHoraInicio().plusMinutes(cita.getServicio().getDuracionMinutos());
-        String motivo = motivoNoDisponible(cita.getProfesional(), request.fechaHoraInicio(), fin, cita.getId());
+        String motivo = motivoNoDisponible(cita.getTenant().getId(), cita.getProfesional(),
+                request.fechaHoraInicio(), fin, cita.getId());
         if (motivo != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, motivo);
         }
@@ -180,8 +199,8 @@ public class CitaService {
         return toResponse(citaRepository.save(cita));
     }
 
-    private String motivoNoDisponible(Profesional profesional, LocalDateTime inicio, LocalDateTime fin,
-            UUID excluirCitaId) {
+    private String motivoNoDisponible(UUID tenantId, Profesional profesional, LocalDateTime inicio,
+            LocalDateTime fin, UUID excluirCitaId) {
         if (!fin.toLocalDate().equals(inicio.toLocalDate())) {
             return "La cita no puede terminar otro dia";
         }
@@ -192,7 +211,7 @@ public class CitaService {
             return "El profesional no trabaja ese dia";
         }
         LocalDate fecha = inicio.toLocalDate();
-        List<Bloqueo> bloqueos = bloqueoRepository.findOnDate(tenantHelper.getTenantId(), fecha);
+        List<Bloqueo> bloqueos = bloqueoRepository.findOnDate(tenantId, fecha);
         for (Bloqueo bloqueo : bloqueos) {
             boolean aplica = bloqueo.getTipo() == Bloqueo.Tipo.TENANT
                     || (bloqueo.getProfesional() != null
@@ -232,7 +251,7 @@ public class CitaService {
     }
 
     private void registrarEventoCliente(Cliente cliente, String tipo) {
-        PoliticaAntiNoShow politica = politica();
+        PoliticaAntiNoShow politica = politica(cliente.getTenant().getId());
         int bonificacion = politica == null ? 5 : politica.getBonificacionAsistencia();
         int penalizacionNoShow = politica == null ? 25 : politica.getPenalizacionNoShow();
         int penalizacionCancelado = politica == null ? 10 : politica.getPenalizacionCancelado();
@@ -251,31 +270,35 @@ public class CitaService {
     }
 
     private PoliticaAntiNoShow politica() {
-        return politicaRepository.findByTenantId(tenantHelper.getTenantId()).orElse(null);
+        return politica(tenantHelper.getTenantId());
     }
 
-    private Cliente validarCliente(UUID id) {
+    private PoliticaAntiNoShow politica(UUID tenantId) {
+        return politicaRepository.findByTenantId(tenantId).orElse(null);
+    }
+
+    private Cliente validarCliente(UUID id, UUID tenantId) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado"));
-        if (cliente.getTenant() == null || !cliente.getTenant().getId().equals(tenantHelper.getTenantId())) {
+        if (cliente.getTenant() == null || !cliente.getTenant().getId().equals(tenantId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado");
         }
         return cliente;
     }
 
-    private Profesional validarProfesional(UUID id) {
+    private Profesional validarProfesional(UUID id, UUID tenantId) {
         Profesional profesional = profesionalRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profesional no encontrado"));
-        if (profesional.getTenant() == null || !profesional.getTenant().getId().equals(tenantHelper.getTenantId())) {
+        if (profesional.getTenant() == null || !profesional.getTenant().getId().equals(tenantId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profesional no encontrado");
         }
         return profesional;
     }
 
-    private Servicio validarServicio(UUID id) {
+    private Servicio validarServicio(UUID id, UUID tenantId) {
         Servicio servicio = servicioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Servicio no encontrado"));
-        if (servicio.getTenant() == null || !servicio.getTenant().getId().equals(tenantHelper.getTenantId())) {
+        if (servicio.getTenant() == null || !servicio.getTenant().getId().equals(tenantId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Servicio no encontrado");
         }
         return servicio;
