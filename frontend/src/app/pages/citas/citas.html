@@ -1,0 +1,448 @@
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4 pb-28">
+    <div class="flex items-center gap-3 mb-3">
+        <button type="button" (click)="volver()"
+            class="w-11 h-11 rounded-full bg-white shadow flex items-center justify-center text-xl cursor-pointer shrink-0">←</button>
+        <div class="flex-1 min-w-0">
+            <h1 class="text-xl font-bold text-gray-900">Citas</h1>
+            <p class="text-sm text-gray-500">{{ formatearFechaLarga(fechaSeleccionada) }}</p>
+        </div>
+    </div>
+
+    <div class="flex gap-2 mb-3">
+        <a routerLink="/horarios"
+            class="flex-1 text-center bg-white border border-gray-200 text-gray-800 font-semibold rounded-xl px-3 py-2.5 cursor-pointer">Horarios</a>
+        <a routerLink="/bloqueos"
+            class="flex-1 text-center bg-white border border-gray-200 text-gray-800 font-semibold rounded-xl px-3 py-2.5 cursor-pointer">Días
+            libres</a>
+    </div>
+
+    <div *ngIf="mensaje" class="bg-green-50 border border-green-200 text-green-800 text-sm rounded-xl p-3 mb-3">{{
+        mensaje }}</div>
+    <div *ngIf="error" class="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl p-3 mb-3">{{ error }}
+    </div>
+
+    <div class="flex items-center gap-2 mb-2">
+        <button type="button" (click)="irHoy()"
+            class="bg-blue-600 text-white font-semibold rounded-xl px-4 py-2.5 cursor-pointer shrink-0">Hoy</button>
+        <label
+            class="relative bg-white border border-gray-300 text-gray-800 font-semibold rounded-xl px-4 py-2.5 cursor-pointer shrink-0">
+            Otra fecha
+            <input type="date" [ngModel]="fechaSeleccionada" (ngModelChange)="seleccionarFecha($event, true)"
+                class="absolute inset-0 opacity-0 cursor-pointer" />
+        </label>
+    </div>
+
+    <div class="flex gap-2 overflow-x-auto pb-2 mb-2 scrollbar-hide">
+        <button type="button" *ngFor="let d of diasTira" (click)="seleccionarFecha(d.fecha)"
+            class="min-w- rounded-2xl px-2 py-2.5 text-center cursor-pointer border shrink-0"
+            [ngClass]="d.fecha === fechaSeleccionada ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+            <span class="block text-xs">{{ d.dia }}</span>
+            <span class="block text-lg font-bold leading-tight">{{ d.numero }}</span>
+            <span *ngIf="d.esHoy" class="block text-">Hoy</span>
+        </button>
+    </div>
+
+    <div class="grid grid-cols-2 bg-gray-200 rounded-2xl p-1 mb-3">
+        <button type="button" (click)="seleccionarVista('agenda')"
+            class="rounded-xl py-2.5 font-semibold cursor-pointer"
+            [ngClass]="vista === 'agenda' ? 'bg-white text-gray-900 shadow' : 'text-gray-600'">Citas del día</button>
+        <button type="button" (click)="seleccionarVista('libres')"
+            class="rounded-xl py-2.5 font-semibold cursor-pointer"
+            [ngClass]="vista === 'libres' ? 'bg-white text-gray-900 shadow' : 'text-gray-600'">Horas libres</button>
+    </div>
+
+    <p *ngIf="cargandoCatalogos" class="text-center text-gray-500 text-sm py-8">Cargando agenda...</p>
+
+    <ng-container *ngIf="!cargandoCatalogos && vista === 'agenda'">
+        <div class="flex gap-2 overflow-x-auto pb-2 mb-2 scrollbar-hide">
+            <button type="button" (click)="seleccionarFiltro('TODOS')"
+                class="flex items-center gap-2 rounded-full pl-2 pr-4 py-2 font-semibold cursor-pointer border shrink-0"
+                [ngClass]="filtroProfesionalId === 'TODOS' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                <span
+                    class="w-9 h-9 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center text-sm">👥</span>
+                Todos
+            </button>
+            <button type="button" *ngFor="let p of profesionales" (click)="seleccionarFiltro(p.id)"
+                class="flex items-center gap-2 rounded-full pl-1 pr-4 py-1 font-semibold cursor-pointer border shrink-0"
+                [ngClass]="filtroProfesionalId === p.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                <img *ngIf="p.fotoUrl" [src]="p.fotoUrl" class="w-10 h-10 rounded-full object-cover" alt="Foto" />
+                <span *ngIf="!p.fotoUrl"
+                    class="w-10 h-10 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">{{
+                    iniciales(p.nombre) }}</span>
+                {{ p.nombre }}
+            </button>
+        </div>
+
+        <p class="text-sm text-gray-600 mb-3">
+            <span class="font-semibold text-gray-900">{{ citasActivas.length }} citas</span>
+            <span *ngIf="totalPendientes > 0"> · {{ totalPendientes }} pendiente</span>
+            <span *ngIf="siguienteCita"> · Siguiente {{ hora(siguienteCita.fechaHoraInicio) }} {{
+                siguienteCita.clienteNombre }}</span>
+        </p>
+
+        <p *ngIf="cargandoCitas" class="text-center text-gray-500 text-sm py-8">Cargando citas...</p>
+
+        <div *ngIf="!cargandoCitas && citasActivas.length === 0"
+            class="bg-white rounded-2xl shadow p-6 text-center mb-3">
+            <p class="text-3xl mb-2">📅</p>
+            <p class="font-semibold text-gray-900">Sin citas este día</p>
+            <p class="text-sm text-gray-500 mt-1">Toca Agendar cita o mira las horas libres.</p>
+        </div>
+
+        <ng-template #tarjetaCita let-cita>
+            <button type="button" (click)="abrirDetalle(cita)"
+                class="w-full text-left bg-white rounded-2xl shadow p-4 mb-3 cursor-pointer active:scale-[0.99] transition"
+                [class.opacity-60]="esPasada(cita) && !esSiguiente(cita)"
+                [ngClass]="esSiguiente(cita) ? 'ring-2 ring-blue-500' : ''">
+                <div class="flex gap-3">
+                    <div class="text-center shrink-0 w-">
+                        <p class="font-bold text-gray-900">{{ hora(cita.fechaHoraInicio) }}</p>
+                        <p class="text-xs text-gray-500">{{ hora(cita.fechaHoraFin) }}</p>
+                        <span *ngIf="esSiguiente(cita)"
+                            class="inline-block mt-1 text- font-bold bg-blue-600 text-white rounded-full px-2 py-0.5">Siguiente</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="font-semibold text-gray-900 truncate">{{ cita.clienteNombre }}</p>
+                            <span class="text-xs font-semibold rounded-full px-2 py-1 shrink-0"
+                                [ngClass]="estadoClase(cita)">{{ estadoLabel(cita) }}</span>
+                        </div>
+                        <p class="text-sm text-gray-600">{{ cita.servicioNombre }} · con {{ cita.profesionalNombre }}
+                        </p>
+                        <div class="flex items-center gap-2 mt-2">
+                            <img *ngIf="fotoProfesional(cita.profesionalId)" [src]="fotoProfesional(cita.profesionalId)"
+                                class="w-7 h-7 rounded-full object-cover" alt="Foto profesional" />
+                            <span *ngIf="puntajeCliente(cita) !== null"
+                                class="text-xs font-semibold rounded-full px-2 py-1"
+                                [ngClass]="puntajeClase(puntajeCliente(cita))">Puntaje {{ puntajeCliente(cita) }}</span>
+                            <span class="text-xs text-gray-400">{{ cita.clienteTelefono }}</span>
+                        </div>
+                    </div>
+                </div>
+            </button>
+        </ng-template>
+
+        <ng-container *ngFor="let cita of citasSiguientes">
+            <ng-container [ngTemplateOutlet]="tarjetaCita"
+                [ngTemplateOutletContext]="{ $implicit: cita }"></ng-container>
+        </ng-container>
+
+        <p *ngIf="citasPasadas.length > 0" class="text-sm font-semibold text-gray-500 mt-4 mb-2">{{ tituloPasadas }}</p>
+        <ng-container *ngFor="let cita of citasPasadas">
+            <ng-container [ngTemplateOutlet]="tarjetaCita"
+                [ngTemplateOutletContext]="{ $implicit: cita }"></ng-container>
+        </ng-container>
+
+        <button type="button" *ngIf="citasCanceladas.length > 0" (click)="mostrarCanceladas = !mostrarCanceladas"
+            class="w-full text-center text-sm font-semibold text-gray-500 py-3 cursor-pointer">
+            {{ mostrarCanceladas ? 'Ocultar canceladas' : 'Ver canceladas (' + citasCanceladas.length + ')' }}
+        </button>
+        <ng-container *ngIf="mostrarCanceladas">
+            <ng-container *ngFor="let cita of citasCanceladas">
+                <ng-container [ngTemplateOutlet]="tarjetaCita"
+                    [ngTemplateOutletContext]="{ $implicit: cita }"></ng-container>
+            </ng-container>
+        </ng-container>
+    </ng-container>
+
+    <ng-container *ngIf="!cargandoCatalogos && vista === 'libres'">
+        <p class="text-sm font-medium text-gray-700 mb-2">1. Elige el servicio</p>
+        <div class="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
+            <button type="button" *ngFor="let s of servicios" (click)="seleccionarServicioLibre(s.id)"
+                class="rounded-2xl px-4 py-3 text-left cursor-pointer border shrink-0"
+                [ngClass]="servicioLibreId === s.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                <span class="block font-semibold">{{ s.nombre }}</span>
+                <span class="block text-xs opacity-80">{{ s.duracionMinutos }} min · ${{ s.precio }}</span>
+            </button>
+        </div>
+
+        <div *ngIf="servicios.length === 0" class="bg-white rounded-2xl shadow p-6 text-center">
+            <p class="font-semibold text-gray-900">Primero crea un servicio</p>
+            <a routerLink="/servicios"
+                class="inline-block mt-3 bg-blue-600 text-white font-semibold rounded-xl px-4 py-2.5 cursor-pointer">Ir
+                a Servicios</a>
+        </div>
+        <div *ngIf="profesionales.length === 0" class="bg-white rounded-2xl shadow p-6 text-center">
+            <p class="font-semibold text-gray-900">Primero crea un profesional</p>
+            <a routerLink="/profesionales"
+                class="inline-block mt-3 bg-blue-600 text-white font-semibold rounded-xl px-4 py-2.5 cursor-pointer">Ir
+                a Profesionales</a>
+        </div>
+
+        <p class="text-sm font-medium text-gray-700 mb-2">2. Toca una hora libre para agendar</p>
+        <p *ngIf="cargandoLibres" class="text-center text-gray-500 text-sm py-8">Buscando horas libres...</p>
+
+        <div *ngFor="let item of disponibilidadLibre" class="bg-white rounded-2xl shadow p-4 mb-3">
+            <div class="flex items-center gap-3 mb-3">
+                <img *ngIf="item.profesional.fotoUrl" [src]="item.profesional.fotoUrl"
+                    class="w-12 h-12 rounded-full object-cover" alt="Foto" />
+                <span *ngIf="!item.profesional.fotoUrl"
+                    class="w-12 h-12 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">{{
+                    iniciales(item.profesional.nombre) }}</span>
+                <div>
+                    <p class="font-semibold text-gray-900">{{ item.profesional.nombre }}</p>
+                    <p class="text-sm text-gray-500">{{ item.profesional.especialidad }}</p>
+                </div>
+            </div>
+            <p *ngIf="item.slots.length === 0" class="text-sm text-gray-500">Sin horas libres este día.</p>
+            <div *ngIf="item.slots.length > 0" class="grid grid-cols-4 gap-2">
+                <button type="button" *ngFor="let slot of item.slots"
+                    (click)="abrirAgendarDesdeLibre(item.profesional, slot)"
+                    class="bg-blue-50 border border-blue-200 text-blue-800 font-semibold rounded-xl py-3 cursor-pointer active:bg-blue-100">
+                    {{ slot.horaInicio.substring(0, 5) }}
+                </button>
+            </div>
+        </div>
+    </ng-container>
+</div>
+
+<div class="fixed inset-x-0 bottom-0 z-30">
+    <div class="max-w-md mx-auto p-4 bg-gray-50/95">
+        <button type="button" (click)="abrirAgendar()"
+            class="w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 shadow-lg cursor-pointer active:bg-blue-700">
+            + Agendar cita
+        </button>
+    </div>
+</div>
+
+<div *ngIf="mostrarAgendar" class="fixed inset-0 z-40 bg-black/50 flex items-end">
+    <div class="w-full max-w-md mx-auto bg-white rounded-t-3xl max-h- overflow-y-auto p-4 pb-6">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold text-gray-900">Agendar cita</h2>
+            <button type="button" (click)="cerrarAgendar()"
+                class="w-10 h-10 rounded-full bg-gray-100 text-xl cursor-pointer">×</button>
+        </div>
+        <div *ngIf="error" class="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl p-3 mb-3">{{ error }}
+        </div>
+
+        <button type="button" (click)="irAPaso(1)" class="w-full flex items-center gap-3 text-left py-3 cursor-pointer">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
+                [ngClass]="paso > 1 ? 'bg-green-100 text-green-800' : 'bg-blue-600 text-white'">{{ paso > 1 ? '✓' : '1'
+                }}</span>
+            <span class="flex-1">
+                <span class="block font-semibold text-gray-900">¿Qué servicio?</span>
+                <span *ngIf="servicioSel && paso !== 1" class="block text-sm text-gray-500">{{ servicioSel.nombre }} ·
+                    {{ servicioSel.duracionMinutos }} min · ${{ servicioSel.precio }}</span>
+            </span>
+        </button>
+        <div *ngIf="paso === 1" class="grid grid-cols-2 gap-2 mb-3">
+            <button type="button" *ngFor="let s of servicios" (click)="seleccionarServicioAgendar(s)"
+                class="text-left rounded-2xl border p-3 cursor-pointer"
+                [ngClass]="servicioSel?.id === s.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white'">
+                <span class="block font-semibold text-gray-900">{{ s.nombre }}</span>
+                <span class="block text-sm text-gray-500">{{ s.duracionMinutos }} min · ${{ s.precio }}</span>
+            </button>
+            <p *ngIf="servicios.length === 0" class="text-sm text-gray-500 col-span-2">No tienes servicios activos. Crea
+                uno en Servicios.</p>
+        </div>
+
+        <button type="button" (click)="irAPaso(2)"
+            class="w-full flex items-center gap-3 text-left py-3 cursor-pointer border-t border-gray-100">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
+                [ngClass]="paso > 2 ? 'bg-green-100 text-green-800' : paso === 2 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'">{{
+                paso > 2 ? '✓' : '2' }}</span>
+            <span class="flex-1">
+                <span class="block font-semibold text-gray-900">¿Con quién y a qué hora?</span>
+                <span *ngIf="profesionalSel && slotSel && paso !== 2" class="block text-sm text-gray-500">
+                    {{ profesionalSel.nombre }} · {{ formatearFechaLarga(fechaSeleccionada) }} {{
+                    slotSel.horaInicio.substring(0, 5) }}
+                </span>
+            </span>
+        </button>
+        <div *ngIf="paso === 2" class="mb-3">
+            <div class="flex gap-2 overflow-x-auto pb-2 mb-2 scrollbar-hide">
+                <button type="button" *ngFor="let d of diasTira" (click)="seleccionarFecha(d.fecha)"
+                    class="min-w- rounded-2xl px-2 py-2 text-center cursor-pointer border shrink-0"
+                    [ngClass]="d.fecha === fechaSeleccionada ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                    <span class="block text-xs">{{ d.dia }}</span>
+                    <span class="block font-bold">{{ d.numero }}</span>
+                </button>
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-2 mb-2 scrollbar-hide">
+                <button type="button" *ngFor="let p of profesionales" (click)="seleccionarProfesionalAgendar(p)"
+                    class="flex items-center gap-2 rounded-full pl-1 pr-4 py-1 font-semibold cursor-pointer border shrink-0"
+                    [ngClass]="profesionalSel?.id === p.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                    <img *ngIf="p.fotoUrl" [src]="p.fotoUrl" class="w-10 h-10 rounded-full object-cover" alt="Foto" />
+                    <span *ngIf="!p.fotoUrl"
+                        class="w-10 h-10 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">{{
+                        iniciales(p.nombre) }}</span>
+                    {{ p.nombre }}
+                </button>
+            </div>
+            <p *ngIf="!profesionalSel" class="text-sm text-gray-500">Elige un profesional para ver sus horas libres.</p>
+            <p *ngIf="cargandoSlots" class="text-sm text-gray-500 py-3">Buscando horas libres...</p>
+            <p *ngIf="profesionalSel && !cargandoSlots && slotsAgendar.length === 0" class="text-sm text-gray-500 py-3">
+                Sin horas libres este día. Prueba otra fecha o revisa Horarios y Días libres.
+            </p>
+            <div *ngIf="slotsAgendar.length > 0" class="grid grid-cols-4 gap-2">
+                <button type="button" *ngFor="let slot of slotsAgendar" (click)="seleccionarSlot(slot)"
+                    class="font-semibold rounded-xl py-3 cursor-pointer border"
+                    [ngClass]="slotSel?.fechaHoraInicio === slot.fechaHoraInicio ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 border-blue-200 text-blue-800'">
+                    {{ slot.horaInicio.substring(0, 5) }}
+                </button>
+            </div>
+        </div>
+
+        <button type="button" (click)="irAPaso(3)"
+            class="w-full flex items-center gap-3 text-left py-3 cursor-pointer border-t border-gray-100">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
+                [ngClass]="paso > 3 ? 'bg-green-100 text-green-800' : paso === 3 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'">{{
+                paso > 3 ? '✓' : '3' }}</span>
+            <span class="flex-1">
+                <span class="block font-semibold text-gray-900">¿Quién viene?</span>
+                <span *ngIf="clienteSel && paso !== 3" class="block text-sm text-gray-500">{{ clienteSel.nombre }} · {{
+                    clienteSel.telefono }}</span>
+            </span>
+        </button>
+        <div *ngIf="paso === 3" class="mb-3">
+            <input [(ngModel)]="busquedaCliente" type="text" placeholder="Buscar por nombre o teléfono"
+                class="w-full rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500 mb-2" />
+            <button type="button" *ngFor="let c of clientesFiltrados" (click)="seleccionarCliente(c)"
+                class="w-full text-left bg-gray-50 rounded-2xl p-3 mb-2 cursor-pointer">
+                <span class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-gray-900">{{ c.nombre }}</span>
+                    <span class="text-xs font-semibold rounded-full px-2 py-1"
+                        [ngClass]="puntajeClase(c.puntaje)">Puntaje {{ c.puntaje }}</span>
+                </span>
+                <span class="block text-sm text-gray-500">{{ c.telefono }} · {{ c.nivel }}</span>
+            </button>
+            <p *ngIf="clientesFiltrados.length === 0" class="text-sm text-gray-500 py-2">No encontré ese cliente. Créalo
+                aquí mismo.</p>
+            <button type="button" (click)="mostrarNuevoCliente = !mostrarNuevoCliente"
+                class="w-full bg-blue-50 border border-blue-200 text-blue-800 font-semibold rounded-xl py-3 cursor-pointer">
+                + Cliente nuevo
+            </button>
+            <div *ngIf="mostrarNuevoCliente" class="mt-3 space-y-2">
+                <input [(ngModel)]="nuevoNombre" type="text" placeholder="Nombre del cliente"
+                    class="w-full rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+                <input [(ngModel)]="nuevoTelefono" type="tel" placeholder="Teléfono, ej: 0999999999"
+                    class="w-full rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+                <button type="button" (click)="crearClienteRapido()" [disabled]="guardando"
+                    class="w-full bg-blue-600 text-white font-semibold rounded-xl py-3 cursor-pointer disabled:opacity-60">
+                    {{ guardando ? 'Guardando...' : 'Guardar y usar este cliente' }}
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 py-3 border-t border-gray-100">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
+                [ngClass]="paso === 4 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'">4</span>
+            <span class="font-semibold text-gray-900">Confirmar</span>
+        </div>
+        <div *ngIf="paso === 4 && servicioSel && profesionalSel && slotSel && clienteSel">
+            <div class="bg-gray-50 rounded-2xl p-4 mb-3">
+                <p class="font-bold text-gray-900 text-lg">{{ clienteSel.nombre }}</p>
+                <p class="text-sm text-gray-600">{{ servicioSel.nombre }} con {{ profesionalSel.nombre }}</p>
+                <p class="text-sm text-gray-600">{{ formatearFechaLarga(fechaSeleccionada) }} · {{
+                    slotSel.horaInicio.substring(0, 5) }} a {{ hora(slotSel.fechaHoraFin) }}</p>
+                <p class="text-sm font-semibold text-blue-700 mt-1">Precio ${{ servicioSel.precio }}</p>
+            </div>
+            <div *ngIf="clienteSel.puntaje < 50"
+                class="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl p-3 mb-3">
+                Cliente en riesgo, puntaje {{ clienteSel.puntaje }}. {{ clienteSel.accionRecomendada }}
+            </div>
+            <div *ngIf="clienteSel.puntaje >= 50 && clienteSel.puntaje < 70"
+                class="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl p-3 mb-3">
+                Cliente regular, puntaje {{ clienteSel.puntaje }}. {{ clienteSel.accionRecomendada }}
+            </div>
+            <button type="button" (click)="confirmarCita()" [disabled]="guardando"
+                class="w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">
+                {{ guardando ? 'Agendando...' : 'Confirmar cita' }}
+            </button>
+        </div>
+    </div>
+</div>
+
+<div *ngIf="citaSel as cita" class="fixed inset-0 z-40 bg-black/50 flex items-end">
+    <div class="w-full max-w-md mx-auto bg-white rounded-t-3xl max-h- overflow-y-auto p-4 pb-6">
+        <div class="flex items-start justify-between gap-3 mb-3">
+            <div>
+                <h2 class="text-lg font-bold text-gray-900">{{ cita.clienteNombre }}</h2>
+                <p class="text-sm text-gray-500">{{ cita.servicioNombre }} con {{ cita.profesionalNombre }}</p>
+                <p class="text-sm text-gray-500">{{ formatearFechaLarga(cita.fechaHoraInicio.substring(0, 10)) }} · {{
+                    hora(cita.fechaHoraInicio) }} a {{ hora(cita.fechaHoraFin) }}</p>
+            </div>
+            <button type="button" (click)="cerrarDetalle()"
+                class="w-10 h-10 rounded-full bg-gray-100 text-xl cursor-pointer shrink-0">×</button>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-4">
+            <span class="text-xs font-semibold rounded-full px-2 py-1" [ngClass]="estadoClase(cita)">{{
+                estadoLabel(cita) }}</span>
+            <span *ngIf="puntajeCliente(cita) !== null" class="text-xs font-semibold rounded-full px-2 py-1"
+                [ngClass]="puntajeClase(puntajeCliente(cita))">Puntaje {{ puntajeCliente(cita) }}</span>
+            <span class="text-xs bg-gray-100 text-gray-600 rounded-full px-2 py-1">{{ cita.clienteTelefono }}</span>
+        </div>
+
+        <div *ngIf="error" class="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl p-3 mb-3">{{ error }}
+        </div>
+
+        <div *ngIf="esActiva(cita) && !confirmandoCancelacion && !cambiandoHora" class="grid grid-cols-2 gap-2">
+            <button type="button" *ngIf="puedeCerrar(cita)" (click)="completar()" [disabled]="procesando"
+                class="bg-green-600 text-white font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">✓
+                Asistió</button>
+            <button type="button" *ngIf="puedeCerrar(cita)" (click)="marcarNoShow()" [disabled]="procesando"
+                class="bg-red-600 text-white font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">No
+                vino</button>
+            <button type="button" (click)="iniciarCambioHora()" [disabled]="procesando"
+                class="bg-blue-50 border border-blue-200 text-blue-800 font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">Cambiar
+                hora</button>
+            <a [href]="'tel:' + cita.clienteTelefono"
+                class="text-center bg-gray-100 text-gray-800 font-bold rounded-2xl py-4 cursor-pointer">Llamar</a>
+            <button type="button" (click)="confirmandoCancelacion = true" [disabled]="procesando"
+                class="col-span-2 bg-white border border-red-300 text-red-700 font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">Cancelar
+                cita</button>
+        </div>
+
+        <p *ngIf="esActiva(cita) && !puedeCerrar(cita) && !confirmandoCancelacion && !cambiandoHora"
+            class="text-sm text-gray-500 mt-3">
+            Asistió y No vino aparecen desde 30 minutos antes de la cita.
+        </p>
+        <p *ngIf="!esActiva(cita)" class="text-sm text-gray-500">Esta cita ya está cerrada. No se puede cambiar.</p>
+        <p *ngIf="cita.motivoCancelacion" class="text-sm text-gray-500 mt-2">Motivo: {{ cita.motivoCancelacion }}</p>
+
+        <div *ngIf="confirmandoCancelacion" class="mt-2">
+            <p class="font-semibold text-gray-900 mb-2">¿Seguro que cancelas esta cita?</p>
+            <div class="flex flex-wrap gap-2 mb-3">
+                <button type="button" *ngFor="let motivo of motivosCancelacion" (click)="motivoCancelacionSel = motivo"
+                    class="rounded-full px-4 py-2.5 font-semibold cursor-pointer border"
+                    [ngClass]="motivoCancelacionSel === motivo ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-800 border-gray-300'">
+                    {{ motivo }}
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" (click)="confirmandoCancelacion = false"
+                    class="bg-gray-100 text-gray-800 font-bold rounded-2xl py-3.5 cursor-pointer">No, volver</button>
+                <button type="button" (click)="confirmarCancelacion()" [disabled]="procesando"
+                    class="bg-red-600 text-white font-bold rounded-2xl py-3.5 cursor-pointer disabled:opacity-60">
+                    {{ procesando ? 'Cancelando...' : 'Sí, cancelar' }}
+                </button>
+            </div>
+        </div>
+
+        <div *ngIf="cambiandoHora" class="mt-2">
+            <p class="font-semibold text-gray-900 mb-2">Elige la nueva hora</p>
+            <div class="flex gap-2 overflow-x-auto pb-2 mb-2 scrollbar-hide">
+                <button type="button" *ngFor="let d of diasTiraReprogramar"
+                    (click)="seleccionarFechaReprogramar(d.fecha)"
+                    class="min-w- rounded-2xl px-2 py-2 text-center cursor-pointer border shrink-0"
+                    [ngClass]="d.fecha === fechaReprogramar ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                    <span class="block text-xs">{{ d.dia }}</span>
+                    <span class="block font-bold">{{ d.numero }}</span>
+                </button>
+            </div>
+            <p *ngIf="cargandoReprogramar" class="text-sm text-gray-500 py-3">Buscando horas libres...</p>
+            <p *ngIf="!cargandoReprogramar && slotsReprogramar.length === 0" class="text-sm text-gray-500 py-3">Sin
+                horas libres ese día.</p>
+            <div *ngIf="slotsReprogramar.length > 0" class="grid grid-cols-4 gap-2 mb-3">
+                <button type="button" *ngFor="let slot of slotsReprogramar" (click)="seleccionarSlotReprogramar(slot)"
+                    [disabled]="procesando"
+                    class="bg-blue-50 border border-blue-200 text-blue-800 font-semibold rounded-xl py-3 cursor-pointer disabled:opacity-60">
+                    {{ slot.horaInicio.substring(0, 5) }}
+                </button>
+            </div>
+            <button type="button" (click)="cambiandoHora = false"
+                class="w-full bg-gray-100 text-gray-800 font-bold rounded-2xl py-3.5 cursor-pointer">Volver</button>
+        </div>
+    </div>
+</div>

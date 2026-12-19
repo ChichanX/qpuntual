@@ -7,7 +7,9 @@
 - Qué está funcionando: Backend Auth JWT + Login/Register con plantilla Tailwind ya bonita en celular. Sin errores en VS Code.
 - Qué está funcionando: Backend Auth + Servicios + Profesionales con foto + Clientes con score parametrizable. Frontend Login/Register/Dashboard/Servicios/Profesionales/Clientes.
 - Backend Horario + Bloqueo + Cita base funcionando y probado en Postman. Falta Dia 4 tarde frontend.
-- Dia 4 manana TERMINADO
+- Hasta donde llegamos: Dia 4 tarde frontend implementado. Dashboard ya tiene tarjeta Citas activa. Agenda, Horas libres, Agendar, Detalle, Horarios y Dias libres creados.
+- Prueba reportada por Cristian: flujo Agendar cita completo OK. El modal queda pegado a la parte inferior y asi se puede seguir todo el flujo. Decision: NO aplicar la propuesta de pantalla completa. Solo se revisa en Dia 10 Pulir si en celular real molesta.
+- Dia 4 TERMINADO
 
 
 Lo que está funcionando:
@@ -19,6 +21,14 @@ Lo que está funcionando:
 - Dashboard: Es el hub de acceso, no solo pantalla de prueba. Cada pantalla nueva que se crea, se agrega su tarjeta en Dashboard antes de cerrar el día. Hoy tiene: Servicios, Profesionales, Clientes activos, Citas en gris como Próximamente Día 4. Panel Hoy sigue vacío hasta Día 4. Diseño actual se mantiene, no se rediseña hasta Día 10 Pulir.
 - GET y PUT horario por profesional con defaults automaticos, crear/listar/eliminar bloqueos PROFESIONAL y TENANT, disponibilidad por profesional/servicio/fecha, crear/listar/ver citas, cancelar, reprogramar, completar y no-show.
 - Pruebas Postman Dia 4 manana: 9 pruebas OK. Reprueba de choque OK: segundo POST misma hora da 409 con mensaje claro. Reprueba sin ID en URL OK: da 404 con mensaje claro.
+- Citas abre en Hoy, con tira de 7 fechas, boton Hoy y Otra fecha con calendario nativo del celular.
+- Pestanas Citas del dia y Horas libres. Filtro por profesional con foto, empezando en Todos.
+- Agenda muestra siguientes primero, pasadas atenuadas abajo y canceladas ocultas con Ver canceladas. Tarjeta muestra hora inicio y fin, cliente, servicio, profesional, foto, estado, telefono y puntaje.
+- Horas libres: primero se elige servicio, luego se ve cada profesional con foto y sus horas en botones. Tocar una hora abre Agendar con servicio, profesional, fecha y hora ya elegidos.
+- Agendar cita en acordeon de 4 pasos: servicio, profesional y hora, cliente, confirmar. Cliente nuevo se crea ahi mismo solo con nombre y telefono. Si el puntaje es bajo sale aviso de riesgo antes de confirmar.
+- Detalle de cita al tocar la tarjeta: Llamar, Cambiar hora tocando una hora libre, Cancelar con motivo en botones. Asistio y No vino solo aparecen desde 30 minutos antes de la cita.
+- Horarios: profesional por foto, 7 dias con Trabaja, desde, hasta, almuerzo, intervalo general 15, 30 o 60 y boton Copiar lunes a martes-viernes.
+- Dias libres: Todo el negocio o un profesional, un dia o varios dias, todo el dia o solo unas horas, motivo en botones y lista de proximos con eliminar confirmado.
 
 
 Lo que se decidió :
@@ -68,6 +78,10 @@ Archivos tocados hoy:
 - frontend/src/app/pages/profesionales/profesionales.ts -> agregado nombreArchivo, validación tipo image/ y tamaño max 1 MB en onFileSelected, previewFoto y fotoUrl con base64.
 - REGLAS.md -> agregadas secciones 10 Fotos, 11 Inputs de archivo, 12 Estilos y nombres.
 - CONTEXT.md -> este bloque actualizado.
+- Frontend models: horario.model.ts, bloqueo.model.ts, cita.model.ts
+- Frontend services: horario.service.ts, bloqueo.service.ts, cita.service.ts
+- Frontend pages: citas/citas.ts, citas/citas.html, citas/citas.scss, horarios/horarios.ts, horarios/horarios.html, horarios/horarios.scss, bloqueos/bloqueos.ts, bloqueos/bloqueos.html, bloqueos/bloqueos.scss
+- Frontend actualizados: app.routes.ts con rutas citas, horarios y bloqueos. dashboard.html con Citas activa y Panel Hoy movido a Dia 10.
 
 Reglas nuevas que no se deben romper:
 - Foto: @Column TEXT en foto_url, nunca varchar(255). Formatos JPG, PNG, WebP, GIF. Recomendado JPG. Max 1 MB.
@@ -75,11 +89,16 @@ Reglas nuevas que no se deben romper:
 - Estilos: siempre .scss. Páginas siempre nombre.ts + nombre.html + nombre.scss. En .ts: templateUrl './nombre.html', styleUrl './nombre.scss'.
 - Si Copilot marca error en styleUrl, primero verificar que el archivo exista con esa extensión.
 - Clientes: nunca editar puntaje a mano, solo por registrar-evento. Nunca borrar físico, solo desactivar. Nunca bloqueo automático. 
+- Datos exactos que no se deben volver a inventar: ServicioService.listar, ProfesionalService.listar y ClienteService.listar. La interface Servicio vive en servicio.service.ts y Profesional vive en profesional.service.ts. Cliente vive en models/cliente.model.ts. Cliente nuevo rapido usa ClienteService.crear con nombre, telefono, email null y notas null.
+
 
 Pendiente inmediato:
-    1. Dia 4 tarde: Frontend Horarios + Bloqueos + Citas, visible en celular. Dashboard activa tarjeta Citas. Panel Hoy completo NO se llena hoy, va en Dia 10 Pulir.
-    2. Pendiente conocido que no bloquea la tarde: error sin token o con token vencido todavia puede salir 403 vacio desde Seguridad. Se corrige revisando SecurityConfig.java a la vista, sin adivinar.
-      - Futuro prohibido en Dia 4, sigue en REGLAS seccion 17: turnos rotativos, bloqueo recurrente, multiples sucursales, calendario drag and drop, Panel Hoy completo, pantalla de editar Politica Anti-No-Show.
+    1. Terminar prueba de cierre de 5 puntos si alguno no quedo probado: Horas libres agendando desde una hora, Cambiar hora, Cancelar y que la hora vuelva libre, guardar Horarios y ver el cambio, crear Dia libre y ver que desaparecen horas.
+    2. Celular fisico todavia no prueba bien porque los services apuntan a localhost:8080. Antes de probar en telefono real hay que centralizar la direccion de la API con la IP de la compu, no cambiar service por service a ciegas.
+    3. app.routes.ts sigue sin guard, igual que estaba. El backend protege la API con token. Revisar guard antes de vender o en Dia 10 Pulir.
+    4. Sigue pendiente de la manana: error sin token o token vencido puede salir 403 vacio desde Seguridad. Se corrige con SecurityConfig.java a la vista.
+- Siguiente objetivo despues de la prueba de cierre: Dia 5 reserva publica online, usando canal ONLINE que ya nace PENDIENTE en backend.
+- Futuro que NO se hizo hoy: Panel Hoy completo Dia 10, boton WhatsApp Dia 8, vista de mes, arrastrar citas, columnas por profesional, turnos rotativos, bloqueo recurrente y multiples sucursales.
 
 ## Proyecto
 QPuntual es un Micro-SaaS de agendamiento anti-no-show para clínicas, salones de belleza y veterinarias en Ecuador.

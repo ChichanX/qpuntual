@@ -312,3 +312,53 @@ Ruta base: frontend/src/app/
 - PROHIBIDO crear metodos derivados con nombre gigante. Se cortan al copiar y rompen el archivo.
 - Si la consulta es larga, nombre corto en ingles mas @Query. Ejemplos cerrados: BloqueoRepository.findOnDate, CitaRepository.findByTenantAndRange, CitaRepository.findOverlapping.
 - Si en un archivo pegado aparece texto STRIPPED, ese archivo esta mal. Parar, no compilar y pedir el archivo corregido.
+
+## 19. Dia 4 tarde - Frontend Agenda Citas - Decision cerrada
+
+### Archivos y rutas exactas
+- pages/citas/citas.ts con CitasComponent, ruta /citas
+- pages/horarios/horarios.ts con HorariosComponent, ruta /horarios
+- pages/bloqueos/bloqueos.ts con BloqueosComponent, ruta /bloqueos
+- models/horario.model.ts, models/bloqueo.model.ts, models/cita.model.ts
+- services/horario.service.ts, services/bloqueo.service.ts, services/cita.service.ts
+- Dashboard solo activa tarjeta Citas. PROHIBIDO agregar tarjetas Horarios y Dias libres al Dashboard. Se entra desde arriba de la agenda.
+- Reutilizar ServicioService.listar, ProfesionalService.listar y ClienteService.listar. PROHIBIDO inventar getServicios, getProfesionales o getClientes.
+- Interface Servicio vive en servicio.service.ts. Interface Profesional vive en profesional.service.ts. Interface Cliente vive en models/cliente.model.ts.
+
+### Lenguaje de pantalla para el dueno
+- En pantalla se dice: Citas del dia, Horas libres, Dias libres, Agendar cita, Asistio, No vino, Cambiar hora, Marcar no disponible.
+- PROHIBIDO mostrar al usuario las palabras Disponibilidad, Bloqueos o No-show como titulo o boton. Esos nombres quedan solo en codigo interno.
+- Botones grandes, minimo 48px, con palabra clara y cursor-pointer. Nada de iconitos solos sin texto en acciones importantes.
+
+### Agenda del dia
+- PROHIBIDO calendario de mes y columnas por profesional en celular. La agenda es lista del dia con tira de 7 fechas, boton Hoy y Otra fecha con calendario nativo.
+- Citas abre siempre en Hoy y filtro Todos. Filtro de profesional siempre con foto o iniciales.
+- Siguientes primero, pasadas atenuadas abajo, canceladas ocultas con Ver canceladas.
+- Tarjeta de cita muestra hora inicio y fin, cliente, servicio, profesional, foto, estado, telefono y puntaje si el cliente esta en la lista cargada.
+
+### Horas libres y agendar
+- Horas libres pide servicio primero, porque la duracion manda. Luego muestra profesional con foto y horas en botones.
+- Tocar una hora libre abre Agendar con servicio, profesional, fecha y hora preseleccionados. Solo falta cliente y confirmar.
+- Agendar es acordeon de 4 pasos en una sola pantalla: servicio, profesional y hora, cliente, confirmar. PROHIBIDO volver a formulario con selects y fecha escrita a mano.
+- Cliente nuevo dentro de Agendar pide solo nombre y telefono. Email y notas van null.
+- Aviso de puntaje antes de confirmar: menor a 50 rojo, de 50 a 69 amarillo, con accionRecomendada del cliente.
+- Boton Confirmar se desactiva mientras guarda. Si backend responde 409 porque la hora se ocupo, se refrescan las horas, se vuelve al paso 2 y no se pierde servicio ni cliente elegido.
+- Agendar y Detalle quedan como modal pegado a la parte inferior. Cristian probo el flujo completo y asi funciona. PROHIBIDO cambiarlo a pantalla completa sin que el lo pida. Solo se revisa en Dia 10 Pulir si en celular real molesta.
+
+### Detalle de cita
+- Tocar la tarjeta abre detalle con Llamar, Cambiar hora y Cancelar cita.
+- Asistio y No vino solo aparecen desde 30 minutos antes de la cita, para no danar puntaje por accidente.
+- Cambiar hora se hace tocando fecha y hora libre, nunca escribiendo fecha y hora.
+- Cancelar pide confirmacion y motivo en botones: Cliente pidio, Negocio cerrado, Otro.
+- Boton WhatsApp no va hasta Dia 8. PROHIBIDO poner botones falsos.
+
+### Horarios y Dias libres en pantalla
+- Horarios elige profesional por foto. Intervalo general 15, 30 o 60 se aplica a todos los dias al guardar.
+- Boton Copiar lunes a martes-viernes copia activo, desde, hasta y almuerzo.
+- Dias libres permite Todo el negocio o un profesional, un dia o varios dias, todo el dia o solo unas horas.
+- Motivos en botones con texto humano: Vacaciones, Permiso, Capacitacion, Arreglo del local, Calamidad, Otro.
+- Lista de Dias libres muestra solo proximos y eliminar pide confirmacion en la misma tarjeta.
+
+### Pendientes que no se deben olvidar
+- Los services apuntan a localhost:8080. Para celular fisico hay que centralizar la direccion de la API con la IP de la compu antes de probar. PROHIBIDO cambiar un solo service y dejar los demas en localhost.
+- Panel Hoy completo va en Dia 10 Pulir. En Dashboard solo queda el texto avisando eso.

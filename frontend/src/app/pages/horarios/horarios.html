@@ -1,0 +1,105 @@
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4 pb-28">
+    <div class="flex items-center gap-3 mb-4">
+        <button type="button" (click)="volver()"
+            class="w-11 h-11 rounded-full bg-white shadow flex items-center justify-center text-xl cursor-pointer shrink-0">←</button>
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">Horarios</h1>
+            <p class="text-sm text-gray-500">Cuándo atiende cada profesional</p>
+        </div>
+    </div>
+
+    <div *ngIf="mensaje" class="bg-green-50 border border-green-200 text-green-800 text-sm rounded-xl p-3 mb-3">{{
+        mensaje }}</div>
+    <div *ngIf="error" class="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl p-3 mb-3">{{ error }}
+    </div>
+
+    <div *ngIf="profesionales.length === 0 && !cargando" class="bg-white rounded-2xl shadow p-6 text-center">
+        <p class="font-semibold text-gray-900">Primero crea un profesional</p>
+        <p class="text-sm text-gray-500 mt-1">Sin profesional no hay horario que configurar.</p>
+    </div>
+
+    <div class="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
+        <button type="button" *ngFor="let p of profesionales" (click)="seleccionarProfesional(p)"
+            class="flex items-center gap-2 rounded-full pl-1 pr-4 py-1 font-semibold cursor-pointer border shrink-0"
+            [ngClass]="profesionalId === p.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+            <img *ngIf="p.fotoUrl" [src]="p.fotoUrl" class="w-10 h-10 rounded-full object-cover" alt="Foto" />
+            <span *ngIf="!p.fotoUrl"
+                class="w-10 h-10 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">{{
+                iniciales(p.nombre) }}</span>
+            {{ p.nombre }}
+        </button>
+    </div>
+
+    <p *ngIf="cargando" class="text-center text-gray-500 text-sm py-8">Cargando horario...</p>
+
+    <ng-container *ngIf="!cargando && profesionalSeleccionado">
+        <div class="bg-white rounded-2xl shadow p-4 mb-3">
+            <p class="font-semibold text-gray-900 mb-2">Cada cuánto puede empezar una cita</p>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" *ngFor="let intervalo of [15, 30, 60]" (click)="intervaloGeneral = intervalo"
+                    class="rounded-xl py-3 font-semibold cursor-pointer border"
+                    [ngClass]="intervaloGeneral === intervalo ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                    {{ intervalo }} min
+                </button>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">Ejemplo: 30 min ofrece 09:00, 09:30, 10:00. La duración real la pone
+                el servicio.</p>
+        </div>
+
+        <button type="button" (click)="copiarLunes()"
+            class="w-full bg-blue-50 border border-blue-200 text-blue-800 font-semibold rounded-xl py-3 mb-3 cursor-pointer">
+            Copiar lunes a martes-viernes
+        </button>
+
+        <div *ngFor="let dia of dias" class="bg-white rounded-2xl shadow p-4 mb-3">
+            <div class="flex items-center justify-between mb-3">
+                <p class="font-bold text-gray-900">{{ nombreDia(dia.diaSemana) }}</p>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <span class="text-sm font-medium text-gray-700">{{ dia.activo ? 'Trabaja' : 'No trabaja' }}</span>
+                    <input [(ngModel)]="dia.activo" type="checkbox" class="w-6 h-6 accent-blue-600 cursor-pointer" />
+                </label>
+            </div>
+
+            <div *ngIf="dia.activo">
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label class="text-sm font-medium text-gray-700">Desde</label>
+                        <input [(ngModel)]="dia.horaInicio" type="time"
+                            class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-700">Hasta</label>
+                        <input [(ngModel)]="dia.horaFin" type="time"
+                            class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer mb-2">
+                    <input type="checkbox" [checked]="tieneAlmuerzo(dia)" (change)="cambiarAlmuerzo(dia, $event)"
+                        class="w-6 h-6 accent-blue-600 cursor-pointer" />
+                    <span class="text-sm font-medium text-gray-700">Tiene almuerzo</span>
+                </label>
+                <div *ngIf="tieneAlmuerzo(dia)" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-sm font-medium text-gray-700">Almuerzo desde</label>
+                        <input [(ngModel)]="dia.horaInicioAlmuerzo" type="time"
+                            class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-700">Almuerzo hasta</label>
+                        <input [(ngModel)]="dia.horaFinAlmuerzo" type="time"
+                            class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </ng-container>
+</div>
+
+<div *ngIf="profesionalSeleccionado" class="fixed inset-x-0 bottom-0 z-30">
+    <div class="max-w-md mx-auto p-4 bg-gray-50/95">
+        <button type="button" (click)="guardar()" [disabled]="guardando"
+            class="w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 shadow-lg cursor-pointer disabled:opacity-60">
+            {{ guardando ? 'Guardando...' : 'Guardar horario' }}
+        </button>
+    </div>
+</div>

@@ -1,0 +1,123 @@
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4 pb-10">
+    <div class="flex items-center gap-3 mb-4">
+        <button type="button" (click)="volver()"
+            class="w-11 h-11 rounded-full bg-white shadow flex items-center justify-center text-xl cursor-pointer shrink-0">←</button>
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">Días libres</h1>
+            <p class="text-sm text-gray-500">Vacaciones, permisos y cierres</p>
+        </div>
+    </div>
+
+    <div *ngIf="mensaje" class="bg-green-50 border border-green-200 text-green-800 text-sm rounded-xl p-3 mb-3">{{
+        mensaje }}</div>
+    <div *ngIf="error" class="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl p-3 mb-3">{{ error }}
+    </div>
+
+    <div class="bg-white rounded-2xl shadow p-4 mb-4">
+        <h2 class="font-bold text-gray-900 mb-3">Marcar no disponible</h2>
+
+        <p class="text-sm font-medium text-gray-700 mb-2">¿Quién no está disponible?</p>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+            <button type="button" (click)="tipo = 'TENANT'" class="rounded-xl py-3 font-semibold cursor-pointer border"
+                [ngClass]="tipo === 'TENANT' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                Todo el negocio
+            </button>
+            <button type="button" (click)="tipo = 'PROFESIONAL'"
+                class="rounded-xl py-3 font-semibold cursor-pointer border"
+                [ngClass]="tipo === 'PROFESIONAL' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                Un profesional
+            </button>
+        </div>
+
+        <div *ngIf="tipo === 'PROFESIONAL'" class="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
+            <button type="button" *ngFor="let p of profesionales" (click)="profesionalId = p.id"
+                class="flex items-center gap-2 rounded-full pl-1 pr-4 py-1 font-semibold cursor-pointer border shrink-0"
+                [ngClass]="profesionalId === p.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                <img *ngIf="p.fotoUrl" [src]="p.fotoUrl" class="w-10 h-10 rounded-full object-cover" alt="Foto" />
+                <span *ngIf="!p.fotoUrl"
+                    class="w-10 h-10 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-bold">{{
+                    iniciales(p.nombre) }}</span>
+                {{ p.nombre }}
+            </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+                <label class="text-sm font-medium text-gray-700">Fecha</label>
+                <input [(ngModel)]="fechaInicio" type="date"
+                    class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+            </div>
+            <div *ngIf="variosDias">
+                <label class="text-sm font-medium text-gray-700">Hasta</label>
+                <input [(ngModel)]="fechaFin" type="date"
+                    class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+            </div>
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer mb-3">
+            <input [(ngModel)]="variosDias" type="checkbox" class="w-6 h-6 accent-blue-600 cursor-pointer" />
+            <span class="text-sm font-medium text-gray-700">Son varios días</span>
+        </label>
+
+        <label class="flex items-center gap-2 cursor-pointer mb-3">
+            <input [(ngModel)]="todoElDia" type="checkbox" class="w-6 h-6 accent-blue-600 cursor-pointer" />
+            <span class="text-sm font-medium text-gray-700">Todo el día</span>
+        </label>
+
+        <div *ngIf="!todoElDia" class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+                <label class="text-sm font-medium text-gray-700">Desde</label>
+                <input [(ngModel)]="horaInicio" type="time"
+                    class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+            </div>
+            <div>
+                <label class="text-sm font-medium text-gray-700">Hasta</label>
+                <input [(ngModel)]="horaFin" type="time"
+                    class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500" />
+            </div>
+        </div>
+
+        <p class="text-sm font-medium text-gray-700 mb-2">Motivo</p>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+            <button type="button" *ngFor="let m of motivos" (click)="motivo = m.valor"
+                class="rounded-xl py-3 font-semibold cursor-pointer border"
+                [ngClass]="motivo === m.valor ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-800 border-gray-200'">
+                {{ m.label }}
+            </button>
+        </div>
+
+        <textarea [(ngModel)]="notas" rows="2" placeholder="Nota opcional"
+            class="w-full rounded-xl border border-gray-300 px-3 py-3 outline-none focus:border-blue-500 mb-3"></textarea>
+
+        <button type="button" (click)="guardar()" [disabled]="guardando"
+            class="w-full bg-blue-600 text-white font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">
+            {{ guardando ? 'Guardando...' : 'Guardar día libre' }}
+        </button>
+    </div>
+
+    <h2 class="font-bold text-gray-900 mb-2">Próximos días libres</h2>
+    <p *ngIf="cargando" class="text-center text-gray-500 text-sm py-6">Cargando...</p>
+    <p *ngIf="!cargando && proximos.length === 0" class="text-sm text-gray-500 bg-white rounded-2xl shadow p-4">
+        No hay días libres próximos.
+    </p>
+
+    <div *ngFor="let b of proximos" class="bg-white rounded-2xl shadow p-4 mb-3">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p class="font-semibold text-gray-900">{{ b.tipo === 'TENANT' ? 'Todo el negocio' : b.profesionalNombre
+                    }}</p>
+                <p class="text-sm text-gray-600">{{ rangoLabel(b) }}</p>
+                <p class="text-sm text-blue-700">{{ motivoLabel(b.motivo) }}</p>
+                <p *ngIf="b.notas" class="text-sm text-gray-500">{{ b.notas }}</p>
+            </div>
+            <button type="button" *ngIf="confirmarEliminarId !== b.id" (click)="confirmarEliminarId = b.id"
+                class="text-sm bg-red-50 text-red-600 font-semibold rounded-lg px-3 py-2 cursor-pointer shrink-0">Eliminar</button>
+        </div>
+        <div *ngIf="confirmarEliminarId === b.id" class="grid grid-cols-2 gap-2 mt-3">
+            <button type="button" (click)="confirmarEliminarId = ''"
+                class="bg-gray-100 text-gray-800 font-semibold rounded-xl py-3 cursor-pointer">No, volver</button>
+            <button type="button" (click)="eliminar(b.id)"
+                class="bg-red-600 text-white font-semibold rounded-xl py-3 cursor-pointer">Sí, eliminar</button>
+        </div>
+    </div>
+</div>

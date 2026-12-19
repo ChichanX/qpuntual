@@ -5,6 +5,9 @@ import { DashboardComponent } from './pages/dashboard/dashboard';
 import { ServiciosComponent } from './pages/servicios/servicios';
 import { ProfesionalesComponent } from './pages/profesionales/profesionales';
 import { ClientesComponent } from './pages/clientes/clientes';
+import { CitasComponent } from './pages/citas/citas';
+import { HorariosComponent } from './pages/horarios/horarios';
+import { BloqueosComponent } from './pages/bloqueos/bloqueos';
 
 export const routes: Routes = [
     { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -14,5 +17,8 @@ export const routes: Routes = [
     { path: 'servicios', component: ServiciosComponent },
     { path: 'profesionales', component: ProfesionalesComponent },
     { path: 'clientes', component: ClientesComponent },
+    { path: 'citas', component: CitasComponent },
+    { path: 'horarios', component: HorariosComponent },
+    { path: 'bloqueos', component: BloqueosComponent },
     { path: '**', redirectTo: 'login' },
 ];

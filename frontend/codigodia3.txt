@@ -1,0 +1,389 @@
+---> frontend/src/app/app.routes.ts
+import { Routes } from '@angular/router';
+import { LoginComponent } from './pages/login/login';
+import { RegisterComponent } from './pages/register/register';
+import { DashboardComponent } from './pages/dashboard/dashboard';
+import { ServiciosComponent } from './pages/servicios/servicios';
+import { ProfesionalesComponent } from './pages/profesionales/profesionales';
+import { ClientesComponent } from './pages/clientes/clientes';
+
+export const routes: Routes = [
+    { path: '', redirectTo: 'login', pathMatch: 'full' },
+    { path: 'login', component: LoginComponent },
+    { path: 'register', component: RegisterComponent },
+    { path: 'dashboard', component: DashboardComponent },
+    { path: 'servicios', component: ServiciosComponent },
+    { path: 'profesionales', component: ProfesionalesComponent },
+    { path: 'clientes', component: ClientesComponent },
+    { path: '**', redirectTo: 'login' },
+];
+
+---> frontend/src/app/pages/dashboard/dashboard.html
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4">
+    <mat-card class="rounded-2xl shadow p-5 mb-4">
+        <h1 class="text-xl font-bold text-gray-900">Bienvenido, {{ nombreNegocio }}</h1>
+        <p class="text-sm text-gray-500 mt-1">{{ email }}</p>
+        <p class="text-sm text-gray-500 mt-2">Tu negocio ya está listo para gestionar citas.</p>
+    </mat-card>
+
+    <div class="grid grid-cols-2 gap-3 mb-4">
+        <a routerLink="/servicios"
+            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
+            <span class="block text-2xl mb-1">✂</span>
+            Servicios
+            <span class="block text-xs font-normal text-gray-500 mt-1">Precios y duración</span>
+        </a>
+        <a routerLink="/profesionales"
+            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
+            <span class="block text-2xl mb-1">👩💼</span>
+            Profesionales
+            <span class="block text-xs font-normal text-gray-500 mt-1">Quién atiende</span>
+        </a>
+        <a routerLink="/clientes"
+            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
+            <span class="block text-2xl mb-1">👥</span>
+            Clientes
+            <span class="block text-xs font-normal text-gray-500 mt-1">Score anti-no-show</span>
+        </a>
+        <div class="bg-slate-100 rounded-2xl shadow p-4 text-center font-semibold text-gray-400 opacity-60 select-none">
+            <span class="block text-2xl mb-1">📅</span>
+            Citas
+            <span class="block text-xs font-normal text-gray-400 mt-1">Día 4 - Próximamente</span>
+        </div>
+    </div>
+
+    <mat-card class="rounded-2xl shadow p-5">
+        <h2 class="font-semibold text-gray-900 mb-2">Hoy</h2>
+        <p class="text-sm text-gray-500">Aquí va a ir el panel de Hoy en Día 4: citas del día, pendientes y confirmadas.
+        </p>
+    </mat-card>
+
+    <button mat-raised-button color="warn" (click)="salir()"
+        class="w-full mt-4 !rounded-xl !py-3 cursor-pointer hover:brightness-95 active:scale-[0.98] transition select-none touch-manipulation">
+        Salir
+    </button>
+</div>
+
+---> frontend/src/app/services/servicio.service.ts
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { AuthService } from './auth.service';
+
+export interface Servicio {
+    id: string;
+    nombre: string;
+    descripcion: string;
+    duracionMinutos: number;
+    precio: number;
+    activo: boolean;
+}
+
+export interface ServicioRequest {
+    nombre: string;
+    descripcion: string;
+    duracionMinutos: number;
+    precio: number;
+}
+
+@Injectable({
+    providedIn: 'root'
+})
+export class ServicioService {
+    private http = inject(HttpClient);
+    private authService = inject(AuthService);
+    private apiUrl = 'http://localhost:8080/api/servicios';
+
+    private getHeaders(): HttpHeaders {
+        const token = this.authService.getToken() || '';
+        return new HttpHeaders({ Authorization: `Bearer ${token}` });
+    }
+
+    listar(): Observable<Servicio[]> {
+        return this.http.get<Servicio[]>(this.apiUrl, { headers: this.getHeaders() });
+    }
+
+    crear(data: ServicioRequest): Observable<Servicio> {
+        return this.http.post<Servicio>(this.apiUrl, data, { headers: this.getHeaders() });
+    }
+
+    actualizar(id: string, data: ServicioRequest): Observable<Servicio> {
+        return this.http.put<Servicio>(`${this.apiUrl}/${id}`, data, { headers: this.getHeaders() });
+    }
+
+    eliminar(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.apiUrl}/${id}`, { headers: this.getHeaders() });
+    }
+}
+
+---> frontend/src/app/services/profesional.service.ts
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { AuthService } from './auth.service';
+
+export interface Profesional {
+    id: string;
+    nombre: string;
+    especialidad: string;
+    telefono: string;
+    fotoUrl: string;
+    activo: boolean;
+}
+
+export interface ProfesionalRequest {
+    nombre: string;
+    especialidad: string;
+    telefono: string;
+    fotoUrl: string;
+}
+
+@Injectable({
+    providedIn: 'root'
+})
+export class ProfesionalService {
+    private http = inject(HttpClient);
+    private authService = inject(AuthService);
+    private apiUrl = 'http://localhost:8080/api/profesionales';
+
+    private getHeaders(): HttpHeaders {
+        const token = this.authService.getToken() || '';
+        return new HttpHeaders({ Authorization: `Bearer ${token}` });
+    }
+
+    listar(): Observable<Profesional[]> {
+        return this.http.get<Profesional[]>(this.apiUrl, { headers: this.getHeaders() });
+    }
+
+    crear(data: ProfesionalRequest): Observable<Profesional> {
+        return this.http.post<Profesional>(this.apiUrl, data, { headers: this.getHeaders() });
+    }
+
+    actualizar(id: string, data: ProfesionalRequest): Observable<Profesional> {
+        return this.http.put<Profesional>(`${this.apiUrl}/${id}`, data, { headers: this.getHeaders() });
+    }
+
+    eliminar(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.apiUrl}/${id}`, { headers: this.getHeaders() });
+    }
+}
+
+---> frontend/src/app/services/cliente.service.ts
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { AuthService } from './auth.service';
+import { Cliente } from '../models/cliente.model';
+
+@Injectable({
+    providedIn: 'root'
+})
+export class ClienteService {
+    private http = inject(HttpClient);
+    private authService = inject(AuthService);
+    private baseUrl = 'http://localhost:8080/api/clientes';
+
+    private getHeaders(): HttpHeaders {
+        return new HttpHeaders({
+            Authorization: `Bearer ${this.authService.getToken()}`
+        });
+    }
+
+    listar(): Observable<Cliente[]> {
+        return this.http.get<Cliente[]>(this.baseUrl, { headers: this.getHeaders() });
+    }
+
+    obtenerPorId(id: string): Observable<Cliente> {
+        return this.http.get<Cliente>(`${this.baseUrl}/${id}`, { headers: this.getHeaders() });
+    }
+
+    crear(data: { nombre: string; telefono: string; email: string | null; notas: string | null }): Observable<Cliente> {
+        return this.http.post<Cliente>(this.baseUrl, data, { headers: this.getHeaders() });
+    }
+
+    actualizar(id: string, data: { nombre: string; telefono: string; email: string | null; notas: string | null }): Observable<Cliente> {
+        return this.http.put<Cliente>(`${this.baseUrl}/${id}`, data, { headers: this.getHeaders() });
+    }
+
+    desactivar(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.baseUrl}/${id}`, { headers: this.getHeaders() });
+    }
+
+    registrarEvento(id: string, tipo: string): Observable<Cliente> {
+        return this.http.post<Cliente>(`${this.baseUrl}/${id}/registrar-evento`, { tipo }, { headers: this.getHeaders() });
+    }
+}
+
+---> frontend/src/app/models/servicio.model.ts ---> Esta no existe pero existe la pagina: ---> frontend/src/app/pages/servicios/servicios.html
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4">
+    <div class="flex items-center gap-3 mb-4">
+        <button (click)="volver()"
+            class="w-10 h-10 rounded-full bg-white shadow flex items-center justify-center text-xl">←</button>
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">Servicios</h1>
+            <p class="text-sm text-gray-500">Lo que ofrece tu negocio</p>
+        </div>
+    </div>
+
+    <div *ngIf="mensaje" class="bg-blue-50 border border-blue-200 text-blue-800 text-sm rounded-xl p-3 mb-4">{{ mensaje
+        }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="bg-white rounded-2xl shadow p-4 mb-4 space-y-3">
+        <h2 class="font-semibold text-gray-900">{{ editingId ? 'Editar servicio' : 'Nuevo servicio' }}</h2>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Nombre</label>
+            <input formControlName="nombre" type="text" placeholder="Ej: Corte de cabello"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Descripción</label>
+            <textarea formControlName="descripcion" rows="2" placeholder="Ej: Corte + lavado"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="text-sm font-medium text-gray-700">Duración (min)</label>
+                <input formControlName="duracionMinutos" type="number"
+                    class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+            </div>
+            <div>
+                <label class="text-sm font-medium text-gray-700">Precio $</label>
+                <input formControlName="precio" type="number" step="0.01"
+                    class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+            </div>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 text-white font-semibold rounded-xl py-3 active:bg-blue-700">
+            {{ editingId ? 'Guardar cambios' : 'Crear servicio' }}
+        </button>
+        <button *ngIf="editingId" type="button" (click)="cancelarEdicion()"
+            class="w-full bg-gray-100 text-gray-700 font-semibold rounded-xl py-2.5">
+            Cancelar edición
+        </button>
+    </form>
+
+    <p *ngIf="cargando" class="text-center text-gray-500 text-sm">Cargando...</p>
+    <p *ngIf="!cargando && servicios.length === 0" class="text-center text-gray-500 text-sm">Aún no tienes servicios.
+        Crea el primero arriba.</p>
+
+    <div *ngFor="let s of servicios" class="bg-white rounded-2xl shadow p-4 mb-3 flex justify-between gap-3">
+        <div>
+            <p class="font-semibold text-gray-900">{{ s.nombre }}</p>
+            <p class="text-sm text-gray-500">{{ s.descripcion }}</p>
+            <p class="text-sm font-medium text-blue-600 mt-1">{{ s.duracionMinutos }} min • ${{ s.precio }}</p>
+        </div>
+        <div class="flex flex-col gap-2 shrink-0">
+            <button (click)="editar(s)" class="text-sm bg-gray-100 rounded-lg px-3 py-1.5">Editar</button>
+            <button (click)="eliminar(s.id)"
+                class="text-sm bg-red-50 text-red-600 rounded-lg px-3 py-1.5">Eliminar</button>
+        </div>
+    </div>
+</div>
+
+---> frontend/src/app/models/profesional.model.ts ---> Esta no existe pero existe la pagina: ---> frontend/src/app/pages/profesionales/profesionales.html
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4">
+    <div class="flex items-center gap-3 mb-4">
+        <button (click)="volver()"
+            class="w-10 h-10 rounded-full bg-white shadow flex items-center justify-center text-xl cursor-pointer">←</button>
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">Profesionales</h1>
+            <p class="text-sm text-gray-500">Quien atiende a tus clientes</p>
+        </div>
+    </div>
+
+    <div *ngIf="mensaje" class="bg-blue-50 border border-blue-200 text-blue-800 text-sm rounded-xl p-3 mb-4">{{ mensaje
+        }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="bg-white rounded-2xl shadow p-4 mb-4 space-y-3">
+        <h2 class="font-semibold text-gray-900">{{ editingId ? 'Editar profesional' : 'Nuevo profesional' }}</h2>
+
+        <div class="flex items-center gap-3">
+            <img *ngIf="previewFoto" [src]="previewFoto" (click)="fotoInput.click()"
+                class="w-16 h-16 rounded-full object-cover border cursor-pointer" alt="Foto"
+                title="Toca para cambiar foto" />
+            <div *ngIf="!previewFoto" (click)="fotoInput.click()"
+                class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-2xl cursor-pointer border"
+                title="Toca para elegir foto">👤</div>
+            <div class="flex-1">
+                <label class="text-sm font-medium text-gray-700">Foto</label>
+                <!-- Input real escondido, nunca se muestra -->
+                <input #fotoInput type="file" accept="image/*" (change)="onFileSelected($event)" class="hidden" />
+                <!-- Botón de verdad que sí parece botón -->
+                <button type="button" (click)="fotoInput.click()"
+                    class="w-full mt-1 bg-blue-50 text-blue-700 border border-blue-200 font-semibold rounded-xl px-3 py-2.5 cursor-pointer hover:bg-blue-100 active:bg-blue-200 flex items-center justify-center gap-2">
+                    📷 {{ previewFoto ? 'Cambiar foto' : 'Elegir foto' }}
+                </button>
+                <p class="text-xs text-gray-400 mt-1">{{ nombreArchivo || 'Sin foto. Toca el botón azul para elegir.' }}
+                </p>
+            </div>
+        </div>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Nombre</label>
+            <input formControlName="nombre" type="text" placeholder="Ej: María Pérez"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Especialidad</label>
+            <input formControlName="especialidad" type="text" placeholder="Ej: Estilista, Odontóloga"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+            <label class="text-sm font-medium text-gray-700">Teléfono</label>
+            <input formControlName="telefono" type="text" placeholder="Ej: 0999999999"
+                class="w-full mt-1 rounded-xl border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500" />
+        </div>
+
+        <input formControlName="fotoUrl" type="hidden" />
+
+        <button type="submit"
+            class="w-full bg-blue-600 text-white font-semibold rounded-xl py-3 active:bg-blue-700 cursor-pointer">
+            {{ editingId ? 'Guardar cambios' : 'Crear profesional' }}
+        </button>
+        <button *ngIf="editingId" type="button" (click)="cancelarEdicion()"
+            class="w-full bg-gray-100 text-gray-700 font-semibold rounded-xl py-2.5 cursor-pointer">
+            Cancelar edición
+        </button>
+    </form>
+
+    <p *ngIf="cargando" class="text-center text-gray-500 text-sm">Cargando...</p>
+    <p *ngIf="!cargando && profesionales.length === 0" class="text-center text-gray-500 text-sm">Aún no tienes
+        profesionales. Crea el primero arriba.</p>
+
+    <div *ngFor="let p of profesionales" class="bg-white rounded-2xl shadow p-4 mb-3 flex items-center gap-3">
+        <img [src]="getFoto(p)" class="w-16 h-16 rounded-full object-cover shrink-0 border" alt="Foto profesional" />
+        <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-900 truncate">{{ p.nombre }}</p>
+            <p class="text-sm text-blue-600">{{ p.especialidad }}</p>
+            <p class="text-sm text-gray-500">{{ p.telefono }}</p>
+        </div>
+        <div class="flex flex-col gap-2 shrink-0">
+            <button (click)="editar(p)"
+                class="text-sm bg-gray-100 rounded-lg px-3 py-1.5 cursor-pointer">Editar</button>
+            <button (click)="eliminar(p.id)"
+                class="text-sm bg-red-50 text-red-600 rounded-lg px-3 py-1.5 cursor-pointer">Eliminar</button>
+        </div>
+    </div>
+</div>
+
+---> frontend/src/app/models/cliente.model.ts
+export interface Cliente {
+    id: string;
+    nombre: string;
+    telefono: string;
+    email: string | null;
+    notas: string | null;
+    activo: boolean;
+    totalCitas: number;
+    citasCompletadas: number;
+    citasNoShow: number;
+    citasCanceladas: number;
+    puntaje: number;
+    nivel: string;
+    accionRecomendada: string;
+}
