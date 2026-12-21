@@ -44,17 +44,40 @@ export interface ReservaPublicaRequest {
     fechaHoraInicio: string;
     clienteNombre: string;
     clienteTelefono: string;
+    nombreAtendido: string | null;
+    claveIdempotencia: string;
+    grupoReservaId: string | null;
 }
 
 export interface ReservaPublicaCreada {
     citaId: string;
     estado: string;
     negocioNombre: string;
+    negocioTelefono: string | null;
     servicioNombre: string;
     profesionalNombre: string;
     fechaHoraInicio: string;
     fechaHoraFin: string;
     clienteNombre: string;
+    nombreAtendido: string | null;
+    tokenPublico: string;
+    expiraEn: string | null;
+    grupoReservaId: string | null;
+}
+
+export interface ReservaPublicaEstado {
+    citaId: string;
+    estado: string;
+    negocioNombre: string;
+    negocioTelefono: string | null;
+    servicioNombre: string;
+    profesionalNombre: string;
+    fechaHoraInicio: string;
+    fechaHoraFin: string;
+    clienteNombre: string;
+    nombreAtendido: string | null;
+    expiraEn: string | null;
+    puedeCancelar: boolean;
 }
 
 export interface MiNegocio {

@@ -1,0 +1,72 @@
+<div class="min-h-screen bg-slate-100 px-4 py-8">
+    <div class="max-w-md mx-auto">
+        @if (cargando) {
+        <p class="text-center text-gray-500 py-16">Cargando tu reserva...</p>
+        }
+
+        @if (!cargando && error && !reserva) {
+        <div class="bg-white rounded-3xl shadow p-6 text-center mt-10">
+            <div class="text-5xl mb-3">🔍</div>
+            <h1 class="text-xl font-bold text-gray-900 mb-2">Reserva no encontrada</h1>
+            <p class="text-gray-600">{{ error }}</p>
+        </div>
+        }
+
+        @if (reserva) {
+        <div class="bg-white rounded-3xl shadow p-6">
+            <div class="w-20 h-20 mx-auto rounded-full flex items-center justify-center text-4xl font-bold mb-4"
+                [ngClass]="claseIcono()">{{ icono() }}</div>
+            <h1 class="text-2xl font-bold text-gray-900 text-center mb-2">{{ titulo() }}</h1>
+            <p class="text-gray-600 text-center mb-5">{{ explicacion() }}</p>
+
+            @if (mensaje) {
+            <p class="bg-green-50 text-green-800 rounded-2xl p-3 mb-4 font-semibold text-center">{{ mensaje }}</p>
+            }
+            @if (error) {
+            <p class="bg-red-50 text-red-700 rounded-2xl p-3 mb-4 font-semibold text-center">{{ error }}</p>
+            }
+
+            <div class="bg-slate-50 rounded-2xl p-4 space-y-2 mb-5">
+                <p><span class="text-gray-500">Negocio:</span> <strong>{{ reserva.negocioNombre }}</strong></p>
+                <p><span class="text-gray-500">Servicio:</span> <strong>{{ reserva.servicioNombre }}</strong></p>
+                <p><span class="text-gray-500">Con:</span> <strong>{{ reserva.profesionalNombre }}</strong></p>
+                <p><span class="text-gray-500">Cuándo:</span>
+                    <strong>{{ fechaLabel(reserva.fechaHoraInicio) }} a las {{ horaLabel(reserva.fechaHoraInicio) }}</strong>
+                </p>
+                <p><span class="text-gray-500">Cita para:</span>
+                    <strong>{{ reserva.nombreAtendido || reserva.clienteNombre }}</strong>
+                </p>
+                @if (reserva.nombreAtendido) {
+                <p><span class="text-gray-500">Reservó:</span> <strong>{{ reserva.clienteNombre }}</strong></p>
+                }
+            </div>
+
+            <button type="button" (click)="cargar()" [disabled]="cargando"
+                class="w-full bg-blue-600 text-white font-bold rounded-2xl py-4 mb-3 cursor-pointer hover:bg-blue-700 active:scale-[0.99] transition disabled:opacity-60">
+                ↻ Actualizar estado
+            </button>
+
+            @if (reserva.negocioTelefono) {
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <a [href]="whatsappNegocio()" target="_blank" rel="noopener"
+                    class="text-center bg-green-600 text-white font-bold rounded-2xl py-3 cursor-pointer hover:bg-green-700 active:scale-[0.98] transition">
+                    WhatsApp
+                </a>
+                <a [href]="'tel:' + reserva.negocioTelefono"
+                    class="text-center bg-gray-100 text-gray-800 font-bold rounded-2xl py-3 cursor-pointer hover:bg-gray-200 active:scale-[0.98] transition">
+                    Llamar
+                </a>
+            </div>
+            }
+
+            @if (reserva.puedeCancelar) {
+            <button type="button" (click)="cancelar()" [disabled]="cancelando"
+                class="w-full text-red-700 font-bold rounded-2xl py-3 cursor-pointer hover:bg-red-50 active:scale-[0.99] transition disabled:opacity-60">
+                {{ cancelando ? 'Cancelando...' : 'Cancelar mi cita' }}
+            </button>
+            }
+        </div>
+        }
+        <p class="text-center text-xs text-gray-400 mt-5">Reservas con QPuntual</p>
+    </div>
+</div>

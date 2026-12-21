@@ -6,6 +6,7 @@ import {
     DisponibilidadPublica,
     ReservaPublica,
     ReservaPublicaCreada,
+    ReservaPublicaEstado,
     ReservaPublicaRequest
 } from '../models/reserva-publica.model';
 
@@ -28,5 +29,14 @@ export class ReservaPublicaService {
 
     crear(slug: string, request: ReservaPublicaRequest): Observable<ReservaPublicaCreada> {
         return this.http.post<ReservaPublicaCreada>(`${this.apiUrl}/${encodeURIComponent(slug)}/citas`, request);
+    }
+
+    estado(tokenPublico: string): Observable<ReservaPublicaEstado> {
+        return this.http.get<ReservaPublicaEstado>(`${this.apiUrl}/estado/${encodeURIComponent(tokenPublico)}`);
+    }
+
+    cancelar(tokenPublico: string): Observable<ReservaPublicaEstado> {
+        return this.http.post<ReservaPublicaEstado>(
+            `${this.apiUrl}/estado/${encodeURIComponent(tokenPublico)}/cancelar`, {});
     }
 }

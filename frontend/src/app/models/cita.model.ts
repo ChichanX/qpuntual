@@ -1,4 +1,11 @@
-export type EstadoCita = 'PENDIENTE' | 'CONFIRMADA' | 'COMPLETADA' | 'NO_SHOW' | 'CANCELADA_POR_CLIENTE' | 'CANCELADA_POR_NEGOCIO';
+export type EstadoCita =
+    | 'PENDIENTE'
+    | 'CONFIRMADA'
+    | 'COMPLETADA'
+    | 'NO_SHOW'
+    | 'CANCELADA_POR_CLIENTE'
+    | 'CANCELADA_POR_NEGOCIO'
+    | 'EXPIRADA';
 export type CanalCita = 'ADMIN' | 'ONLINE';
 
 export interface Cita {
@@ -6,6 +13,7 @@ export interface Cita {
     clienteId: string;
     clienteNombre: string;
     clienteTelefono: string;
+    clientePuntaje: number;
     profesionalId: string;
     profesionalNombre: string;
     servicioId: string;
@@ -15,6 +23,11 @@ export interface Cita {
     estado: EstadoCita;
     canal: CanalCita;
     motivoCancelacion: string | null;
+    nombreAtendido: string | null;
+    expiraEn: string | null;
+    confirmadaEn: string | null;
+    recordatorioAbiertoEn: string | null;
+    grupoReservaId: string | null;
 }
 
 export interface CitaRequest {
@@ -23,6 +36,9 @@ export interface CitaRequest {
     servicioId: string;
     fechaHoraInicio: string;
     canal: CanalCita;
+    nombreAtendido?: string | null;
+    claveIdempotencia?: string | null;
+    grupoReservaId?: string | null;
 }
 
 export interface CancelarCitaRequest {

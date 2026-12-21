@@ -1,3 +1,9 @@
-:host {
-    display: block;
+// The pulsing dot is the in-app alert for new pending bookings.
+@keyframes pulso-alerta {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.65; }
+}
+
+.pulso-alerta {
+    animation: pulso-alerta 1.1s ease-in-out infinite;
 }

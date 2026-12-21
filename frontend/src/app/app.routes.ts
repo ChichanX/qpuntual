@@ -9,6 +9,7 @@ import { CitasComponent } from './pages/citas/citas';
 import { HorariosComponent } from './pages/horarios/horarios';
 import { BloqueosComponent } from './pages/bloqueos/bloqueos';
 import { ReservaPublicaComponent } from './pages/reserva-publica/reserva-publica';
+import { EstadoReservaComponent } from './pages/estado-reserva/estado-reserva';
 
 export const routes: Routes = [
     { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -22,5 +23,6 @@ export const routes: Routes = [
     { path: 'horarios', component: HorariosComponent },
     { path: 'bloqueos', component: BloqueosComponent },
     { path: 'r/:slug', component: ReservaPublicaComponent },
+    { path: 'reserva/:token', component: EstadoReservaComponent },
     { path: '**', redirectTo: 'login' },
 ];

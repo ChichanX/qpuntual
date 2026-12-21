@@ -50,6 +50,19 @@ export class CitaService {
         return this.http.post<Cita>(`${this.apiUrl}/${id}/confirmar`, {}, this.getHeaders());
     }
 
+    confirmarGrupo(grupoReservaId: string): Observable<Cita[]> {
+        return this.http.post<Cita[]>(`${this.apiUrl}/grupo/${grupoReservaId}/confirmar`, {}, this.getHeaders());
+    }
+
+    rechazarCita(id: string): Observable<Cita> {
+        return this.http.post<Cita>(`${this.apiUrl}/${id}/rechazar`,
+            { quien: 'ADMIN', motivoCancelacion: 'Reserva rechazada por el negocio' }, this.getHeaders());
+    }
+
+    marcarRecordatorioAbierto(id: string): Observable<Cita> {
+        return this.http.post<Cita>(`${this.apiUrl}/${id}/recordatorio-abierto`, {}, this.getHeaders());
+    }
+
     completarCita(id: string): Observable<Cita> {
         return this.http.post<Cita>(`${this.apiUrl}/${id}/completar`, {}, this.getHeaders());
     }

@@ -1,68 +1,324 @@
-<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4">
-    <mat-card class="rounded-2xl shadow p-5 mb-4">
-        <h1 class="text-xl font-bold text-gray-900">Bienvenido, {{ nombreNegocio }}</h1>
-        <p class="text-sm text-gray-500 mt-1">{{ email }}</p>
-        <p class="text-sm text-gray-500 mt-2">Tu negocio ya está listo para gestionar citas.</p>
-    </mat-card>
-    <mat-card class="rounded-2xl shadow p-5 mb-4">
-        <h2 class="font-semibold text-gray-900">🔗 Mi link de reservas</h2>
-        <p class="text-sm text-gray-500 mt-1">Compártelo con tus clientes. Reservan sin crear cuenta.</p>
-        @if (linkReserva) {
-        <p class="text-sm font-semibold text-blue-700 break-all bg-blue-50 rounded-xl p-3 mt-3">{{ linkReserva }}</p>
+<div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4 pb-8">
+    <header class="flex items-start justify-between gap-3 mb-4">
+        <div>
+            <p class="text-sm font-semibold text-blue-700">Panel Hoy</p>
+            <h1 class="text-2xl font-bold text-gray-900 leading-tight">{{ nombreNegocio }}</h1>
+            <p class="text-sm text-gray-500">{{ fechaHoyLabel() }}</p>
+            @if (ultimaActualizacion) {
+            <p class="text-xs text-gray-400 mt-1">Actualizado {{ horaActualizacion() }} · se revisa cada 30 segundos</p>
+            }
+        </div>
+        <button type="button" (click)="cargarPanel(false)" [disabled]="actualizando"
+            class="shrink-0 bg-white shadow rounded-2xl px-4 py-3 font-bold text-blue-700 cursor-pointer hover:bg-blue-50 active:scale-[0.98] transition disabled:opacity-60">
+            {{ actualizando ? '...' : '↻ Actualizar' }}
+        </button>
+    </header>
+
+    @if (cargandoPanel) {
+    <div class="bg-white rounded-3xl shadow p-8 text-center text-gray-500">Cargando tu día...</div>
+    }
+
+    @if (errorPanel) {
+    <div class="relative bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 pr-12 mb-4">
+        <button type="button" (click)="cerrarError()" aria-label="Cerrar aviso"
+            class="absolute top-2 right-2 w-9 h-9 rounded-full text-xl font-bold cursor-pointer hover:bg-red-100 active:scale-95 transition">×</button>
+        <p class="font-semibold">{{ errorPanel }}</p>
+        <button type="button" (click)="cargarPanel(false)"
+            class="mt-2 font-bold underline cursor-pointer">Intentar otra vez</button>
+    </div>
+    }
+
+    @if (mensaje) {
+    <div class="relative bg-green-50 border border-green-200 text-green-800 rounded-2xl p-4 pr-12 mb-4">
+        <button type="button" (click)="cerrarMensaje()" aria-label="Cerrar aviso"
+            class="absolute top-2 right-2 w-9 h-9 rounded-full text-xl font-bold cursor-pointer hover:bg-green-100 active:scale-95 transition">×</button>
+        <p class="font-semibold">{{ mensaje }}</p>
+        @if (ultimaConfirmada && !avisoConfirmacionAbierto) {
+        <a [href]="whatsappConfirmacion(ultimaConfirmada)" target="_blank" rel="noopener"
+            (click)="marcarAvisoConfirmacionAbierto()"
+            class="inline-block mt-3 bg-green-600 text-white font-bold rounded-xl px-4 py-3 cursor-pointer hover:bg-green-700 active:scale-[0.98] transition">
+            Avisar confirmación por WhatsApp
+        </a>
         }
-        @if (errorLink) {
-        <p class="text-sm text-red-700 bg-red-50 rounded-xl p-3 mt-3">{{ errorLink }}</p>
-        }
-        @if (linkReserva) {
-        <div class="grid grid-cols-2 gap-2 mt-3">
-            <button type="button" (click)="copiarLink()"
-                class="bg-blue-600 text-white font-bold rounded-xl py-3 cursor-pointer hover:bg-blue-700 active:scale-[0.98] transition">
-                {{ copiado ? '✓ Copiado' : 'Copiar link' }}
+        @if (ultimaConfirmada && avisoConfirmacionAbierto) {
+        <p class="text-sm mt-2">Abrimos WhatsApp con el mensaje listo. QPuntual no puede saber si pulsaste Enviar.</p>
+        <div class="flex flex-wrap gap-2 mt-3">
+            <button type="button" (click)="cerrarMensaje()"
+                class="bg-green-600 text-white font-bold rounded-xl px-4 py-3 cursor-pointer hover:bg-green-700 active:scale-[0.98] transition">
+                ✓ Ya lo envié · Cerrar aviso
             </button>
-            <a [href]="linkReserva" target="_blank"
-                class="text-center bg-gray-100 text-gray-800 font-bold rounded-xl py-3 cursor-pointer hover:bg-gray-200 active:scale-[0.98] transition">
-                Ver como cliente
+            <a [href]="whatsappConfirmacion(ultimaConfirmada)" target="_blank" rel="noopener"
+                class="bg-white text-green-800 font-bold rounded-xl px-4 py-3 cursor-pointer hover:bg-green-100 active:scale-[0.98] transition">
+                Abrir WhatsApp otra vez
             </a>
         </div>
         }
-    </mat-card>
+    </div>
+    }
 
-    <div class="grid grid-cols-2 gap-3 mb-4">
-        <a routerLink="/servicios"
-            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
-            <span class="block text-2xl mb-1">✂</span>
-            Servicios
-            <span class="block text-xs font-normal text-gray-500 mt-1">Precios y duración</span>
+    @if (panel) {
+    @if (panel.resumen.pendientesConfirmar > 0) {
+    <section class="bg-red-600 text-white rounded-3xl shadow-lg p-5 mb-4">
+        <div class="flex items-center gap-3">
+            <span class="pulso-alerta w-4 h-4 rounded-full bg-white shrink-0"></span>
+            <div>
+                <h2 class="text-xl font-bold leading-tight">
+                    {{ panel.resumen.pendientesConfirmar }}
+                    {{ panel.resumen.pendientesConfirmar === 1 ? 'reserva por confirmar' : 'reservas por confirmar' }}
+                </h2>
+                <p class="text-red-100 text-sm">Confírmalas antes de que venzan y se libere el horario.</p>
+            </div>
+        </div>
+        @if (!avisosActivados) {
+        <button type="button" (click)="activarAvisos()"
+            class="mt-4 w-full bg-white text-red-700 font-bold rounded-2xl py-3 cursor-pointer hover:bg-red-50 active:scale-[0.99] transition">
+            Activar avisos en este celular
+        </button>
+        }
+    </section>
+    } @else {
+    <section class="bg-green-50 border border-green-200 rounded-3xl p-5 mb-4">
+        <h2 class="font-bold text-green-900">✓ No hay reservas por confirmar</h2>
+        <p class="text-sm text-green-800 mt-1">Cuando entre una nueva, aparecerá aquí en menos de 30 segundos.</p>
+        @if (!avisosActivados) {
+        <button type="button" (click)="activarAvisos()"
+            class="mt-3 font-bold text-green-800 underline cursor-pointer">Activar avisos en este celular</button>
+        }
+    </section>
+    }
+
+    <section class="grid grid-cols-3 gap-2 mb-5">
+        <div class="bg-white rounded-2xl shadow p-3 text-center">
+            <p class="text-2xl font-bold text-gray-900">{{ panel.resumen.citasHoy }}</p>
+            <p class="text-xs text-gray-500">Citas hoy</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-3 text-center">
+            <p class="text-2xl font-bold text-green-700">{{ panel.resumen.confirmadasHoy }}</p>
+            <p class="text-xs text-gray-500">Confirmadas</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-3 text-center">
+            <p class="text-2xl font-bold text-amber-700">{{ panel.resumen.recordatoriosPendientesHoy }}</p>
+            <p class="text-xs text-gray-500">Por recordar</p>
+        </div>
+    </section>
+
+    @if (panel.pendientes.length > 0) {
+    <section class="mb-6">
+        <h2 class="text-lg font-bold text-gray-900 mb-3">Por confirmar</h2>
+        <div class="space-y-3">
+            @for (cita of panel.pendientes; track cita.id) {
+            <article class="bg-white rounded-3xl shadow p-4 border-l-4"
+                [ngClass]="vencePronto(cita) ? 'border-red-500' : 'border-amber-400'">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-gray-900 text-lg leading-tight">{{ nombreAtendido(cita) }}</h3>
+                        @if (esParaOtraPersona(cita)) {
+                        <p class="text-sm text-gray-500">Reservó {{ cita.clienteNombre }}</p>
+                        }
+                        <p class="text-sm text-gray-600">{{ cita.clienteTelefono }}</p>
+                    </div>
+                    <span class="text-xs font-bold rounded-full px-2 py-1 shrink-0" [ngClass]="scoreClase(cita)">
+                        {{ cita.clientePuntaje }} · {{ scoreLabel(cita) }}
+                    </span>
+                </div>
+                <p class="mt-3 font-semibold text-gray-900">
+                    {{ fechaCorta(cita.fechaHoraInicio) }} · {{ hora(cita.fechaHoraInicio) }}
+                </p>
+                <p class="text-sm text-gray-600">{{ cita.servicioNombre }} con {{ cita.profesionalNombre }}</p>
+                <div class="flex flex-wrap gap-2 mt-3">
+                    <span class="text-xs font-bold rounded-full px-2 py-1"
+                        [ngClass]="vencePronto(cita) ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'">
+                        ⏳ {{ venceLabel(cita) }}
+                    </span>
+                    @if (cantidadGrupo(cita) > 1) {
+                    <span class="text-xs font-bold rounded-full px-2 py-1 bg-purple-100 text-purple-800">
+                        Grupo familiar · {{ cantidadGrupo(cita) }} citas
+                    </span>
+                    }
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-4">
+                    <button type="button" (click)="confirmar(cita)" [disabled]="ocupada(cita.id)"
+                        class="bg-green-600 text-white font-bold rounded-2xl py-3 cursor-pointer hover:bg-green-700 active:scale-[0.98] transition disabled:opacity-60">
+                        {{ ocupada(cita.id) ? 'Confirmando...' : '✓ Confirmar' }}
+                    </button>
+                    <a [href]="whatsappPendiente(cita)" target="_blank" rel="noopener"
+                        class="text-center bg-green-50 text-green-800 font-bold rounded-2xl py-3 cursor-pointer hover:bg-green-100 active:scale-[0.98] transition">
+                        WhatsApp
+                    </a>
+                </div>
+                @if (cantidadGrupo(cita) > 1) {
+                <button type="button" (click)="confirmarGrupo(cita)" [disabled]="ocupada(cita.id)"
+                    class="w-full mt-2 bg-purple-600 text-white font-bold rounded-2xl py-3 cursor-pointer hover:bg-purple-700 active:scale-[0.98] transition disabled:opacity-60">
+                    Confirmar las {{ cantidadGrupo(cita) }} del grupo
+                </button>
+                }
+                <button type="button" (click)="rechazar(cita)" [disabled]="ocupada(cita.id)"
+                    class="w-full mt-2 text-red-700 font-bold rounded-2xl py-2 cursor-pointer hover:bg-red-50 active:scale-[0.98] transition disabled:opacity-60">
+                    Rechazar reserva
+                </button>
+            </article>
+            }
+        </div>
+    </section>
+    }
+
+    <section class="mb-6">
+        <h2 class="text-lg font-bold text-gray-900 mb-3">Citas de hoy</h2>
+        @if (panel.citasHoy.length === 0) {
+        <div class="bg-white rounded-3xl shadow p-5 text-gray-500">Hoy no tienes citas. Comparte tu link de reservas.</div>
+        }
+        <div class="space-y-3">
+            @for (cita of panel.citasHoy; track cita.id) {
+            <ng-container [ngTemplateOutlet]="tarjetaCita" [ngTemplateOutletContext]="{ $implicit: cita }"></ng-container>
+            }
+        </div>
+    </section>
+
+    <section class="mb-6">
+        <h2 class="text-lg font-bold text-gray-900 mb-3">Mañana</h2>
+        @if (panel.citasManana.length === 0) {
+        <div class="bg-white rounded-3xl shadow p-5 text-gray-500">Mañana todavía no hay citas.</div>
+        }
+        <div class="space-y-3">
+            @for (cita of panel.citasManana; track cita.id) {
+            <ng-container [ngTemplateOutlet]="tarjetaCita" [ngTemplateOutletContext]="{ $implicit: cita }"></ng-container>
+            }
+        </div>
+    </section>
+    }
+
+    <section class="bg-white rounded-3xl shadow p-5 mb-4">
+        <h2 class="font-semibold text-gray-900 text-center">📷 Mi QR de reservas</h2>
+        <p class="text-sm text-gray-500 mt-1 text-center">Ponlo en tu local, redes o estados. Al escanearlo, el cliente reserva sin crear cuenta.</p>
+
+        @if (generandoQr) {
+        <p class="text-center text-gray-500 py-10">Generando tu código QR...</p>
+        }
+
+        @if (linkReserva && qrDataUrl) {
+        <a [href]="linkReserva" target="_blank" rel="noopener"
+            class="block w-fit mx-auto mt-4 rounded-3xl border border-gray-100 shadow-sm p-3 cursor-pointer hover:shadow-md active:scale-[0.99] transition"
+            aria-label="Abrir mi página de reservas">
+            <img [src]="qrDataUrl" alt="Código QR para reservar citas" class="w-56 h-56 block" />
         </a>
-        <a routerLink="/profesionales"
-            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
-            <span class="block text-2xl mb-1">👩💼</span>
-            Profesionales
-            <span class="block text-xs font-normal text-gray-500 mt-1">Quién atiende</span>
+        <p class="text-center text-sm text-gray-500 mt-2">Toca el QR para abrirlo o escanéalo con otro celular.</p>
+        <p class="text-center text-xs text-gray-400 break-all mt-1">{{ linkCorto() }}</p>
+
+        @if (esLocalhost()) {
+        <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl p-3 mt-3">
+            Estás en <strong>localhost</strong>: este QR solo sirve en esta computadora. Para probarlo en tu celular, abre QPuntual con la IP de tu red, por ejemplo <strong>192.168.100.33:4200</strong>.
+        </p>
+        }
+
+        <a [href]="whatsappLinkReserva()" target="_blank" rel="noopener"
+            class="block text-center w-full bg-green-600 text-white font-bold rounded-2xl py-4 mt-4 cursor-pointer hover:bg-green-700 active:scale-[0.99] transition">
+            Enviar link por WhatsApp
         </a>
-        <a routerLink="/clientes"
-            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
-            <span class="block text-2xl mb-1">👥</span>
-            Clientes
+        <div class="grid grid-cols-2 gap-2 mt-2">
+            <button type="button" (click)="compartirQr()" [disabled]="compartiendoQr"
+                class="bg-blue-600 text-white font-bold rounded-2xl py-3 cursor-pointer hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-60">
+                {{ compartiendoQr ? 'Preparando...' : 'Compartir imagen QR' }}
+            </button>
+            <button type="button" (click)="descargarQr()"
+                class="bg-gray-100 text-gray-800 font-bold rounded-2xl py-3 cursor-pointer hover:bg-gray-200 active:scale-[0.98] transition">
+                Descargar QR
+            </button>
+            <button type="button" (click)="copiarLink()"
+                class="bg-gray-100 text-gray-800 font-bold rounded-2xl py-3 cursor-pointer hover:bg-gray-200 active:scale-[0.98] transition">
+                {{ copiado ? '✓ Copiado' : 'Copiar link' }}
+            </button>
+            <a [href]="linkReserva" target="_blank" rel="noopener"
+                class="text-center bg-gray-100 text-gray-800 font-bold rounded-2xl py-3 cursor-pointer hover:bg-gray-200 active:scale-[0.98] transition">
+                Ver como cliente
+            </a>
+        </div>
+        <p class="text-xs text-gray-400 text-center mt-3">Por chat de WhatsApp manda el link: la imagen sola no se puede tocar para abrir la página.</p>
+        }
+
+        @if (errorLink) {
+        <p class="text-sm text-red-700 bg-red-50 rounded-xl p-3 mt-3">{{ errorLink }}</p>
+        }
+    </section>
+
+    <nav class="grid grid-cols-2 gap-3 mb-4">
+        <a routerLink="/citas" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:bg-slate-50 active:scale-[0.98] transition">
+            <span class="block text-2xl mb-1">📅</span>Citas
+            <span class="block text-xs font-normal text-gray-500 mt-1">Agenda y horas libres</span>
+        </a>
+        <a routerLink="/clientes" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:bg-slate-50 active:scale-[0.98] transition">
+            <span class="block text-2xl mb-1">👥</span>Clientes
             <span class="block text-xs font-normal text-gray-500 mt-1">Score anti-no-show</span>
         </a>
-        <a routerLink="/citas"
-            class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:shadow-lg hover:bg-slate-50 active:scale-[0.98] transition select-none touch-manipulation">
-            <span class="block text-2xl mb-1">📅</span>
-            Citas
-            <span class="block text-xs font-normal text-gray-500 mt-1">Agenda de hoy y horas libres</span>
+        <a routerLink="/servicios" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:bg-slate-50 active:scale-[0.98] transition">
+            <span class="block text-2xl mb-1">✂️</span>Servicios
+            <span class="block text-xs font-normal text-gray-500 mt-1">Precios y duración</span>
         </a>
-    </div>
+        <a routerLink="/profesionales" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:bg-slate-50 active:scale-[0.98] transition">
+            <span class="block text-2xl mb-1">👩‍💼</span>Profesionales
+            <span class="block text-xs font-normal text-gray-500 mt-1">Quién atiende</span>
+        </a>
+        <a routerLink="/horarios" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:bg-slate-50 active:scale-[0.98] transition">
+            <span class="block text-2xl mb-1">🕐</span>Horarios
+            <span class="block text-xs font-normal text-gray-500 mt-1">Días y horas de trabajo</span>
+        </a>
+        <a routerLink="/bloqueos" class="bg-white rounded-2xl shadow p-4 text-center font-semibold text-gray-900 cursor-pointer hover:bg-slate-50 active:scale-[0.98] transition">
+            <span class="block text-2xl mb-1">🌴</span>Días libres
+            <span class="block text-xs font-normal text-gray-500 mt-1">Feriados y bloqueos</span>
+        </a>
+    </nav>
 
-    <mat-card class="rounded-2xl shadow p-5">
-        <h2 class="font-semibold text-gray-900 mb-2">Hoy</h2>
-        <p class="text-sm text-gray-500">El Panel Hoy completo llega en Día 10. Por ahora entra a Citas para ver la
-            agenda de hoy y las horas libres.
-        </p>
-    </mat-card>
-
-    <button mat-raised-button color="warn" (click)="salir()"
-        class="w-full mt-4 !rounded-xl !py-3 cursor-pointer hover:brightness-95 active:scale-[0.98] transition select-none touch-manipulation">
+    <button type="button" (click)="salir()"
+        class="w-full bg-red-50 text-red-700 font-bold rounded-2xl py-3 cursor-pointer hover:bg-red-100 active:scale-[0.98] transition">
         Salir
     </button>
+    <p class="text-center text-xs text-gray-400 mt-4">{{ email }}</p>
 </div>
+
+<ng-template #tarjetaCita let-cita>
+    <article class="bg-white rounded-3xl shadow p-4 flex gap-4">
+        <div class="text-center shrink-0 w-16">
+            <p class="text-xl font-bold text-gray-900">{{ hora(cita.fechaHoraInicio) }}</p>
+            <p class="text-xs text-gray-400">a {{ hora(cita.fechaHoraFin) }}</p>
+        </div>
+        <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-gray-900 leading-tight">{{ nombreAtendido(cita) }}</h3>
+                    @if (esParaOtraPersona(cita)) {
+                    <p class="text-sm text-gray-500">Reservó {{ cita.clienteNombre }} · {{ cita.clienteTelefono }}</p>
+                    } @else {
+                    <p class="text-sm text-gray-500">{{ cita.clienteTelefono }}</p>
+                    }
+                </div>
+                <span class="text-xs font-bold rounded-full px-2 py-1 shrink-0"
+                    [ngClass]="cita.estado === 'CONFIRMADA' ? 'bg-green-100 text-green-800' : (cita.estado === 'PENDIENTE' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700')">
+                    {{ estadoLabel(cita) }}
+                </span>
+            </div>
+            <p class="text-sm text-gray-600 mt-1">{{ cita.servicioNombre }} con {{ cita.profesionalNombre }}</p>
+            @if (cita.estado === 'CONFIRMADA' && esFutura(cita)) {
+            <button type="button" (click)="enviarRecordatorio(cita)"
+                class="mt-3 w-full font-bold rounded-2xl py-3 cursor-pointer active:scale-[0.98] transition"
+                [ngClass]="cita.recordatorioAbiertoEn ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-green-600 text-white hover:bg-green-700'">
+                {{ cita.recordatorioAbiertoEn ? '✓ Recordatorio abierto ' + hora(cita.recordatorioAbiertoEn) + ' · Enviar otra vez' : 'Enviar recordatorio por WhatsApp' }}
+            </button>
+            }
+            @if (cita.estado === 'PENDIENTE' && esFutura(cita)) {
+            <p class="text-sm font-semibold text-amber-700 mt-2">⏳ {{ venceLabel(cita) }} · confírmala arriba</p>
+            }
+            @if (cita.estado === 'PENDIENTE' && !esFutura(cita)) {
+            <p class="text-sm font-semibold text-red-700 mt-2">La hora ya pasó. Márcala según lo que ocurrió para limpiar el panel.</p>
+            <div class="grid grid-cols-2 gap-2 mt-3">
+                <button type="button" (click)="confirmar(cita)" [disabled]="ocupada(cita.id)"
+                    class="bg-green-600 text-white font-bold rounded-2xl py-3 cursor-pointer hover:bg-green-700 active:scale-[0.98] transition disabled:opacity-60">
+                    Sí vino · Confirmar
+                </button>
+                <button type="button" (click)="rechazar(cita)" [disabled]="ocupada(cita.id)"
+                    class="bg-red-50 text-red-700 font-bold rounded-2xl py-3 cursor-pointer hover:bg-red-100 active:scale-[0.98] transition disabled:opacity-60">
+                    Rechazar
+                </button>
+            </div>
+            }
+        </div>
+    </article>
+</ng-template>

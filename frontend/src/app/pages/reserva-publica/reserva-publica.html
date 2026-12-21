@@ -1,6 +1,5 @@
 <div class="min-h-screen bg-slate-100 px-4 py-5">
     <div class="max-w-md mx-auto">
-
         @if (cargando) {
         <p class="text-center text-gray-500 py-16">Cargando...</p>
         }
@@ -14,10 +13,8 @@
         }
 
         @if (!cargando && negocio && !errorCarga) {
-
         <div class="text-center mb-5">
-            <div
-                class="w-16 h-16 mx-auto rounded-full bg-blue-600 text-white flex items-center justify-center text-2xl font-bold shadow mb-3">
+            <div class="w-16 h-16 mx-auto rounded-full bg-blue-600 text-white flex items-center justify-center text-2xl font-bold shadow mb-3">
                 {{ iniciales(negocio.nombreNegocio) }}
             </div>
             <h1 class="text-2xl font-bold text-gray-900">{{ negocio.nombreNegocio }}</h1>
@@ -30,24 +27,44 @@
         </div>
 
         @if (reservaCreada) {
-        <div class="bg-white rounded-3xl shadow p-6 text-center">
-            <div class="w-20 h-20 mx-auto rounded-full bg-green-100 flex items-center justify-center text-4xl mb-4">
-                ✓</div>
-            <h2 class="text-2xl font-bold text-gray-900 mb-2">¡Reserva recibida!</h2>
-            <p class="text-gray-600 mb-5">El negocio te va a confirmar tu cita. Guarda esta pantalla.</p>
-            <div class="text-left bg-slate-50 rounded-2xl p-4 space-y-2 mb-5">
-                <p><span class="text-gray-500">Servicio:</span> <strong>{{ reservaCreada.servicioNombre }}</strong>
+        <div class="bg-white rounded-3xl shadow p-6">
+            <div class="w-20 h-20 mx-auto rounded-full bg-amber-100 flex items-center justify-center text-4xl mb-4">⏳</div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-2 text-center">¡Reserva recibida!</h2>
+            <p class="text-gray-600 mb-2 text-center">Está <strong>por confirmar</strong>. {{ venceLabel() }}</p>
+            <p class="text-sm text-gray-500 mb-5 text-center">Guarda tu link para ver si ya te confirmaron o cancelar.</p>
+            <div class="bg-slate-50 rounded-2xl p-4 space-y-2 mb-4">
+                <p><span class="text-gray-500">Servicio:</span> <strong>{{ reservaCreada.servicioNombre }}</strong></p>
+                <p><span class="text-gray-500">Con:</span> <strong>{{ reservaCreada.profesionalNombre }}</strong></p>
+                <p><span class="text-gray-500">Cuándo:</span>
+                    <strong>{{ fechaLabel(reservaCreada.fechaHoraInicio) }} a las {{ horaLabel(reservaCreada.fechaHoraInicio) }}</strong>
                 </p>
-                <p><span class="text-gray-500">Con:</span> <strong>{{ reservaCreada.profesionalNombre }}</strong>
+                <p><span class="text-gray-500">Cita para:</span>
+                    <strong>{{ reservaCreada.nombreAtendido || reservaCreada.clienteNombre }}</strong>
                 </p>
-                <p><span class="text-gray-500">Cuándo:</span> <strong>{{ fechaLabel(reservaCreada.fechaHoraInicio)
-                        }} a las {{ horaLabel(reservaCreada.fechaHoraInicio) }}</strong></p>
-                <p><span class="text-gray-500">A nombre de:</span> <strong>{{ reservaCreada.clienteNombre
-                        }}</strong></p>
+                @if (reservaCreada.nombreAtendido) {
+                <p><span class="text-gray-500">Reservó:</span> <strong>{{ reservaCreada.clienteNombre }}</strong></p>
+                }
             </div>
+            <p class="text-sm font-semibold text-blue-700 break-all bg-blue-50 rounded-xl p-3 mb-3">{{ linkEstado() }}</p>
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button type="button" (click)="copiarLinkEstado()"
+                    class="bg-blue-600 text-white font-bold rounded-2xl py-3 cursor-pointer hover:bg-blue-700 active:scale-[0.98] transition">
+                    {{ linkEstadoCopiado ? '✓ Copiado' : 'Copiar mi link' }}
+                </button>
+                <a [href]="linkEstado()"
+                    class="text-center bg-gray-100 text-gray-800 font-bold rounded-2xl py-3 cursor-pointer hover:bg-gray-200 active:scale-[0.98] transition">
+                    Ver estado
+                </a>
+            </div>
+            @if (reservaCreada.negocioTelefono) {
+            <a [href]="whatsappNegocio()" target="_blank" rel="noopener"
+                class="block text-center w-full bg-green-600 text-white font-bold rounded-2xl py-4 mb-3 cursor-pointer hover:bg-green-700 active:scale-[0.99] transition">
+                Avisar al negocio por WhatsApp
+            </a>
+            }
             <button type="button" (click)="reservarOtra()"
-                class="w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 cursor-pointer hover:bg-blue-700 active:scale-[0.99] transition">
-                Reservar otra cita
+                class="w-full bg-white border-2 border-blue-600 text-blue-700 font-bold rounded-2xl py-4 cursor-pointer hover:bg-blue-50 active:scale-[0.99] transition">
+                Reservar otra cita para mi familia
             </button>
         </div>
         }
@@ -66,12 +83,9 @@
             }
 
             @if (servicios.length > 0 && profesionales.length > 0) {
-
-            <button type="button" (click)="irAPaso(1)"
-                class="w-full flex items-center gap-3 text-left py-3 cursor-pointer">
+            <button type="button" (click)="irAPaso(1)" class="w-full flex items-center gap-3 text-left py-3 cursor-pointer">
                 <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
-                    [ngClass]="paso === 1 ? 'bg-blue-600 text-white' : 'bg-green-100 text-green-700'">{{ paso >
-                    1 ? '✓' : '1' }}</span>
+                    [ngClass]="paso === 1 ? 'bg-blue-600 text-white' : 'bg-green-100 text-green-700'">{{ paso > 1 ? '✓' : '1' }}</span>
                 <span class="flex-1">
                     <span class="block font-semibold text-gray-900">¿Qué necesitas?</span>
                     @if (servicioSel && paso !== 1) {
@@ -91,8 +105,7 @@
                             @if (s.descripcion) {
                             <span class="block text-sm text-gray-500 mt-1">{{ s.descripcion }}</span>
                             }
-                            <span class="block text-sm text-gray-500 mt-1">{{ s.duracionMinutos }}
-                                minutos</span>
+                            <span class="block text-sm text-gray-500 mt-1">{{ s.duracionMinutos }} minutos</span>
                         </span>
                         @if (precioLabel(s)) {
                         <span class="font-bold text-blue-700">{{ precioLabel(s) }}</span>
@@ -106,14 +119,14 @@
             <button type="button" (click)="irAPaso(2)"
                 class="w-full flex items-center gap-3 text-left py-3 cursor-pointer border-t border-gray-100">
                 <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
-                    [ngClass]="paso === 2 ? 'bg-blue-600 text-white' : (slotSel ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500')">{{
-                    slotSel && paso !== 2 ? '✓' : '2' }}</span>
+                    [ngClass]="paso === 2 ? 'bg-blue-600 text-white' : (slotSel ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500')">
+                    {{ slotSel && paso !== 2 ? '✓' : '2' }}
+                </span>
                 <span class="flex-1">
                     <span class="block font-semibold text-gray-900">¿Con quién y cuándo?</span>
                     @if (profesionalSel && slotSel && paso !== 2) {
                     <span class="block text-sm text-gray-500">
-                        {{ profesionalSel.nombre }} · {{ fechaLabel(slotSel.fechaHoraInicio) }} · {{
-                        horaLabel(slotSel.fechaHoraInicio) }}
+                        {{ profesionalSel.nombre }} · {{ fechaLabel(slotSel.fechaHoraInicio) }} · {{ horaLabel(slotSel.fechaHoraInicio) }}
                     </span>
                     }
                 </span>
@@ -126,17 +139,13 @@
                         class="rounded-2xl border p-2 text-center cursor-pointer hover:border-blue-400 active:scale-[0.98] transition"
                         [ngClass]="profesionalSel?.id === p.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white'">
                         @if (p.fotoUrl) {
-                        <img [src]="p.fotoUrl" alt="Foto profesional"
-                            class="w-16 h-16 mx-auto rounded-full object-cover border mb-2" />
-                        }
-                        @if (!p.fotoUrl) {
-                        <span
-                            class="w-16 h-16 mx-auto rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xl font-bold mb-2">
+                        <img [src]="p.fotoUrl" alt="Foto profesional" class="w-16 h-16 mx-auto rounded-full object-cover border mb-2" />
+                        } @else {
+                        <span class="w-16 h-16 mx-auto rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xl font-bold mb-2">
                             {{ iniciales(p.nombre) }}
                         </span>
                         }
-                        <span class="block text-sm font-semibold text-gray-900 leading-tight">{{ p.nombre
-                            }}</span>
+                        <span class="block text-sm font-semibold text-gray-900 leading-tight">{{ p.nombre }}</span>
                         @if (p.especialidad) {
                         <span class="block text-xs text-gray-500 leading-tight mt-1">{{ p.especialidad }}</span>
                         }
@@ -163,9 +172,7 @@
                 <p class="text-center text-gray-500 py-4">Buscando horas libres...</p>
                 }
                 @if (profesionalSel && !cargandoSlots && slots.length === 0) {
-                <p class="text-center text-gray-500 py-4">
-                    No hay horas libres este día. Prueba otro día.
-                </p>
+                <p class="text-center text-gray-500 py-4">No hay horas libres este día. Prueba otro día.</p>
                 }
                 @if (profesionalSel && !cargandoSlots && slots.length > 0) {
                 <div class="grid grid-cols-3 gap-2">
@@ -196,6 +203,14 @@
                 <input formControlName="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="0991234567"
                     class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 outline-none focus:border-blue-500 mb-1" />
                 <p class="text-sm text-gray-500 mb-4">Solo lo usamos para confirmar tu cita.</p>
+                <label class="block text-sm font-medium text-slate-700 mb-1">¿La cita es para otra persona? <span class="font-normal text-gray-400">(opcional)</span></label>
+                <input formControlName="nombreAtendido" type="text" placeholder="Ejemplo: mi hijo Juan"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 outline-none focus:border-blue-500 mb-1" />
+                <p class="text-sm text-gray-500 mb-4">Déjalo vacío si la cita es para ti. Úsalo para tus hijos o tu familia.</p>
+                <label class="flex items-center gap-3 bg-slate-50 rounded-2xl p-3 mb-4 cursor-pointer">
+                    <input formControlName="recordar" type="checkbox" class="w-5 h-5 accent-blue-600 cursor-pointer" />
+                    <span class="text-sm text-gray-700">Recordar mi nombre y teléfono en este celular</span>
+                </label>
                 <button type="button" (click)="continuarDatos()"
                     class="w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 cursor-pointer hover:bg-blue-700 active:scale-[0.99] transition">
                     Continuar
@@ -212,15 +227,16 @@
             @if (paso === 4 && servicioSel && profesionalSel && slotSel) {
             <div class="mb-2">
                 <div class="bg-slate-50 rounded-2xl p-4 space-y-2 mb-4">
-                    <p><span class="text-gray-500">Servicio:</span> <strong>{{ servicioSel.nombre }}</strong>
-                    </p>
+                    <p><span class="text-gray-500">Servicio:</span> <strong>{{ servicioSel.nombre }}</strong></p>
                     <p><span class="text-gray-500">Con:</span> <strong>{{ profesionalSel.nombre }}</strong></p>
-                    <p><span class="text-gray-500">Cuándo:</span> <strong>{{ fechaLabel(slotSel.fechaHoraInicio)
-                            }} a las {{ horaLabel(slotSel.fechaHoraInicio) }}</strong></p>
-                    <p><span class="text-gray-500">A nombre de:</span> <strong>{{ datosForm.value.nombre
-                            }}</strong></p>
-                    <p><span class="text-gray-500">Teléfono:</span> <strong>{{ datosForm.value.telefono
-                            }}</strong></p>
+                    <p><span class="text-gray-500">Cuándo:</span>
+                        <strong>{{ fechaLabel(slotSel.fechaHoraInicio) }} a las {{ horaLabel(slotSel.fechaHoraInicio) }}</strong>
+                    </p>
+                    <p><span class="text-gray-500">Cita para:</span>
+                        <strong>{{ datosForm.value.nombreAtendido || datosForm.value.nombre }}</strong>
+                    </p>
+                    <p><span class="text-gray-500">Reservó:</span> <strong>{{ datosForm.value.nombre }}</strong></p>
+                    <p><span class="text-gray-500">Teléfono:</span> <strong>{{ datosForm.value.telefono }}</strong></p>
                 </div>
                 <button type="button" (click)="reservar()" [disabled]="guardando"
                     class="sticky bottom-4 w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 shadow-lg cursor-pointer hover:bg-blue-700 active:scale-[0.99] transition disabled:opacity-60">
@@ -228,13 +244,10 @@
                 </button>
             </div>
             }
-
             }
         </div>
         }
-
         <p class="text-center text-xs text-gray-400 mt-5">Reservas con QPuntual</p>
         }
-
     </div>
 </div>
