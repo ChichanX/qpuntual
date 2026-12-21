@@ -13,4 +13,9 @@ public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
     List<Cliente> findByTenantIdAndActivoTrueOrderByNombreAsc(UUID tenantId);
 
     Optional<Cliente> findByIdAndTenantId(UUID id, UUID tenantId);
+
+    Optional<Cliente> findFirstByTenantIdAndTelefonoNormalizadoAndActivoTrue(UUID tenantId,
+            String telefonoNormalizado);
+
+    Optional<Cliente> findFirstByTenantIdAndTelefonoNormalizado(UUID tenantId, String telefonoNormalizado);
 }

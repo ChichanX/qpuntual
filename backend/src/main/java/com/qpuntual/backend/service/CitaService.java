@@ -86,6 +86,14 @@ public class CitaService {
         if (!request.fechaHoraInicio().isAfter(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cita debe ser en el futuro");
         }
+        String claveIdempotencia = limpiarTexto(request.claveIdempotencia());
+        if (claveIdempotencia != null) {
+            var existente = citaRepository.findByTenantIdAndClaveIdempotencia(tenant.getId(), claveIdempotencia);
+            if (existente.isPresent()) {
+                return toResponse(existente.get());
+            }
+        }
+        expirarPendientesVencidas(tenant.getId());
         Cliente cliente = validarCliente(request.clienteId(), tenant.getId());
         if (!cliente.isActivo()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cliente desactivado");
@@ -106,11 +114,24 @@ public class CitaService {
         cita.setFechaHoraInicio(request.fechaHoraInicio());
         cita.setFechaHoraFin(fin);
         cita.setCanal(canal);
-        cita.setEstado(canal == Cita.Canal.ONLINE ? Cita.Estado.PENDIENTE : Cita.Estado.CONFIRMADA);
+        cita.setNombreAtendido(limpiarTexto(request.nombreAtendido()));
+        cita.setTokenPublico(UUID.randomUUID().toString().replace("-", ""));
+        cita.setClaveIdempotencia(claveIdempotencia);
+        cita.setGrupoReservaId(request.grupoReservaId());
+        cita.setIpHash(limpiarTexto(request.ipHash()));
+        cita.setCreatedAt(LocalDateTime.now());
+        if (canal == Cita.Canal.ONLINE) {
+            cita.setEstado(Cita.Estado.PENDIENTE);
+            cita.setExpiraEn(calcularExpiraEn(tenant.getId(), request.fechaHoraInicio()));
+        } else {
+            cita.setEstado(Cita.Estado.CONFIRMADA);
+            cita.setConfirmadaEn(LocalDateTime.now());
+        }
         return toResponse(citaRepository.save(cita));
     }
 
     public List<CitaResponse> listar(LocalDate fecha, UUID profesionalId) {
+        expirarPendientesVencidas(tenantHelper.getTenantId());
         List<Cita> citas;
         if (fecha != null) {
             citas = citaRepository.findByTenantAndRange(
@@ -124,16 +145,100 @@ public class CitaService {
     }
 
     public CitaResponse obtener(UUID id) {
+        expirarPendientesVencidas(tenantHelper.getTenantId());
         return toResponse(validarCita(id));
     }
 
     public CitaResponse confirmar(UUID id) {
+        expirarPendientesVencidas(tenantHelper.getTenantId());
         Cita cita = validarCita(id);
+        if (cita.getEstado() == Cita.Estado.EXPIRADA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Esta reserva ya vencio. Pide al cliente que reserve de nuevo");
+        }
         if (cita.getEstado() != Cita.Estado.PENDIENTE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Solo se puede confirmar una cita pendiente");
         }
         cita.setEstado(Cita.Estado.CONFIRMADA);
+        cita.setConfirmadaEn(LocalDateTime.now());
+        cita.setExpiraEn(null);
         return toResponse(citaRepository.save(cita));
+    }
+
+    public List<CitaResponse> confirmarGrupo(UUID grupoReservaId) {
+        if (grupoReservaId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "grupoReservaId es obligatorio");
+        }
+        expirarPendientesVencidas(tenantHelper.getTenantId());
+        List<Cita> citas = citaRepository.findByTenantIdAndGrupoReservaIdOrderByFechaHoraInicioAsc(
+                tenantHelper.getTenantId(), grupoReservaId);
+        if (citas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Grupo de reserva no encontrado");
+        }
+        LocalDateTime ahora = LocalDateTime.now();
+        for (Cita cita : citas) {
+            if (cita.getEstado() == Cita.Estado.PENDIENTE) {
+                cita.setEstado(Cita.Estado.CONFIRMADA);
+                cita.setConfirmadaEn(ahora);
+                cita.setExpiraEn(null);
+            }
+        }
+        return citaRepository.saveAll(citas).stream().map(this::toResponse).toList();
+    }
+
+    public CitaResponse rechazar(UUID id, CancelarCitaRequest request) {
+        expirarPendientesVencidas(tenantHelper.getTenantId());
+        Cita cita = validarCita(id);
+        if (cita.getEstado() != Cita.Estado.PENDIENTE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Solo se puede rechazar una cita pendiente");
+        }
+        cita.setEstado(Cita.Estado.CANCELADA_POR_NEGOCIO);
+        cita.setExpiraEn(null);
+        String motivo = request == null ? null : limpiarTexto(request.motivoCancelacion());
+        cita.setMotivoCancelacion(motivo == null ? "Reserva rechazada por el negocio" : motivo);
+        return toResponse(citaRepository.save(cita));
+    }
+
+    public CitaResponse marcarRecordatorioAbierto(UUID id) {
+        Cita cita = validarCita(id);
+        if (cita.getEstado() != Cita.Estado.CONFIRMADA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Solo se recuerda una cita confirmada");
+        }
+        cita.setRecordatorioAbiertoEn(LocalDateTime.now());
+        return toResponse(citaRepository.save(cita));
+    }
+
+    public int expirarPendientesVencidas(UUID tenantId) {
+        List<Cita> vencidas = citaRepository.findByTenantIdAndEstadoAndExpiraEnBefore(
+                tenantId, Cita.Estado.PENDIENTE, LocalDateTime.now());
+        for (Cita cita : vencidas) {
+            cita.setEstado(Cita.Estado.EXPIRADA);
+        }
+        citaRepository.saveAll(vencidas);
+        return vencidas.size();
+    }
+
+    public Cita cancelarPorTokenPublico(String tokenPublico) {
+        Cita cita = citaRepository.findByTokenPublico(tokenPublico == null ? "" : tokenPublico.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reserva no encontrada"));
+        expirarPendientesVencidas(cita.getTenant().getId());
+        cita = citaRepository.findById(cita.getId()).orElseThrow();
+        if (cita.getEstado() != Cita.Estado.PENDIENTE && cita.getEstado() != Cita.Estado.CONFIRMADA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esta reserva ya esta cerrada");
+        }
+        PoliticaAntiNoShow politica = politica(cita.getTenant().getId());
+        boolean permite = politica == null || politica.isPermiteCancelarCliente();
+        int horasLimite = politica == null ? 12 : politica.getHorasLimiteCancelacionCliente();
+        Duration falta = Duration.between(LocalDateTime.now(), cita.getFechaHoraInicio());
+        if (!permite || falta.compareTo(Duration.ofHours(horasLimite)) <= 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Llama al negocio para cancelar");
+        }
+        cita.setEstado(Cita.Estado.CANCELADA_POR_CLIENTE);
+        cita.setExpiraEn(null);
+        cita.setMotivoCancelacion("Cancelada por el cliente desde su link");
+        registrarEventoCliente(cita.getCliente(), "CANCELADO");
+        return citaRepository.save(cita);
     }
 
     public CitaResponse cancelar(UUID id, CancelarCitaRequest request) {
@@ -180,6 +285,9 @@ public class CitaService {
         }
         cita.setFechaHoraInicio(request.fechaHoraInicio());
         cita.setFechaHoraFin(fin);
+        if (cita.getEstado() == Cita.Estado.PENDIENTE) {
+            cita.setExpiraEn(calcularExpiraEn(cita.getTenant().getId(), request.fechaHoraInicio()));
+        }
         return toResponse(citaRepository.save(cita));
     }
 
@@ -236,7 +344,7 @@ public class CitaService {
             return "Ese horario es almuerzo";
         }
         List<Cita> choques = citaRepository.findOverlapping(
-                profesional.getId(), List.of(Cita.Estado.PENDIENTE, Cita.Estado.CONFIRMADA), fin, inicio);
+                profesional.getId(), fin, inicio, LocalDateTime.now());
         boolean choca = choques.stream().anyMatch(c -> excluirCitaId == null || !c.getId().equals(excluirCitaId));
         if (choca)
             return "Ese horario ya esta ocupado";
@@ -317,12 +425,33 @@ public class CitaService {
         }
     }
 
+    private LocalDateTime calcularExpiraEn(UUID tenantId, LocalDateTime fechaHoraInicio) {
+        PoliticaAntiNoShow politica = politica(tenantId);
+        int horas = politica == null || politica.getHorasVencimientoPendiente() <= 0
+                ? 24
+                : politica.getHorasVencimientoPendiente();
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime limite = ahora.plusHours(horas);
+        LocalDateTime antesDeLaCita = fechaHoraInicio.minusHours(1);
+        LocalDateTime expira = limite.isBefore(antesDeLaCita) ? limite : antesDeLaCita;
+        LocalDateTime minimo = ahora.plusMinutes(30);
+        return expira.isBefore(minimo) ? minimo : expira;
+    }
+
+    private String limpiarTexto(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        return texto.trim().replaceAll("\\s+", " ");
+    }
+
     private CitaResponse toResponse(Cita cita) {
         return new CitaResponse(cita.getId(), cita.getCliente().getId(), cita.getCliente().getNombre(),
-                cita.getCliente().getTelefono(),
+                cita.getCliente().getTelefono(), cita.getCliente().getPuntaje(),
                 cita.getProfesional().getId(), cita.getProfesional().getNombre(), cita.getServicio().getId(),
                 cita.getServicio().getNombre(),
                 cita.getFechaHoraInicio(), cita.getFechaHoraFin(), cita.getEstado().name(), cita.getCanal().name(),
-                cita.getMotivoCancelacion());
+                cita.getMotivoCancelacion(), cita.getNombreAtendido(), cita.getExpiraEn(), cita.getConfirmadaEn(),
+                cita.getRecordatorioAbiertoEn(), cita.getGrupoReservaId());
     }
 }

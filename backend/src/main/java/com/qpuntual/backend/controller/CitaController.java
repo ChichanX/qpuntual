@@ -68,4 +68,20 @@ public class CitaController {
     public ResponseEntity<CitaResponse> confirmar(@PathVariable UUID id) {
         return ResponseEntity.ok(citaService.confirmar(id));
     }
+
+    @PostMapping("/grupo/{grupoReservaId}/confirmar")
+    public List<CitaResponse> confirmarGrupo(@PathVariable UUID grupoReservaId) {
+        return citaService.confirmarGrupo(grupoReservaId);
+    }
+
+    @PostMapping("/{id}/rechazar")
+    public CitaResponse rechazar(@PathVariable UUID id,
+            @RequestBody(required = false) CancelarCitaRequest request) {
+        return citaService.rechazar(id, request);
+    }
+
+    @PostMapping("/{id}/recordatorio-abierto")
+    public CitaResponse recordatorioAbierto(@PathVariable UUID id) {
+        return citaService.marcarRecordatorioAbierto(id);
+    }
 }

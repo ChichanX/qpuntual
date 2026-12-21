@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -52,6 +53,15 @@ public class Cliente {
 
     @Column(name = "puntaje", nullable = false)
     private int puntaje = 100;
+
+    @Column(name = "telefono_normalizado", length = 15)
+    private String telefonoNormalizado;
+
+    @Column(name = "telefono_verificado", nullable = false, columnDefinition = "boolean default false")
+    private boolean telefonoVerificado = false;
+
+    @Column(name = "telefono_verificado_en")
+    private LocalDateTime telefonoVerificadoEn;
 
     public Cliente() {
     }
@@ -151,4 +161,11 @@ public class Cliente {
     public void setPuntaje(int puntaje) {
         this.puntaje = puntaje;
     }
+
+    public String getTelefonoNormalizado() { return telefonoNormalizado; }
+    public void setTelefonoNormalizado(String telefonoNormalizado) { this.telefonoNormalizado = telefonoNormalizado; }
+    public boolean isTelefonoVerificado() { return telefonoVerificado; }
+    public void setTelefonoVerificado(boolean telefonoVerificado) { this.telefonoVerificado = telefonoVerificado; }
+    public LocalDateTime getTelefonoVerificadoEn() { return telefonoVerificadoEn; }
+    public void setTelefonoVerificadoEn(LocalDateTime telefonoVerificadoEn) { this.telefonoVerificadoEn = telefonoVerificadoEn; }
 }

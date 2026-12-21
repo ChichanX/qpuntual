@@ -54,6 +54,24 @@ public class PoliticaAntiNoShow {
     @Column(name = "permite_cancelar_cliente", nullable = false, columnDefinition = "boolean default true")
     private boolean permiteCancelarCliente = true;
 
+    @Column(name = "max_pendientes_por_telefono", nullable = false, columnDefinition = "integer default 4")
+    private int maxPendientesPorTelefono = 4;
+
+    @Column(name = "max_activas_por_telefono", nullable = false, columnDefinition = "integer default 6")
+    private int maxActivasPorTelefono = 6;
+
+    @Column(name = "max_citas_por_telefono_dia", nullable = false, columnDefinition = "integer default 4")
+    private int maxCitasPorTelefonoDia = 4;
+
+    @Column(name = "horas_vencimiento_pendiente", nullable = false, columnDefinition = "integer default 24")
+    private int horasVencimientoPendiente = 24;
+
+    @Column(name = "plantilla_recordatorio", columnDefinition = "TEXT")
+    private String plantillaRecordatorio;
+
+    @Column(name = "plantilla_confirmacion", columnDefinition = "TEXT")
+    private String plantillaConfirmacion;
+
     public PoliticaAntiNoShow() {
     }
 
@@ -152,4 +170,17 @@ public class PoliticaAntiNoShow {
     public void setPermiteCancelarCliente(boolean permiteCancelarCliente) {
         this.permiteCancelarCliente = permiteCancelarCliente;
     }
+
+    public int getMaxPendientesPorTelefono() { return maxPendientesPorTelefono; }
+    public void setMaxPendientesPorTelefono(int maxPendientesPorTelefono) { this.maxPendientesPorTelefono = maxPendientesPorTelefono; }
+    public int getMaxActivasPorTelefono() { return maxActivasPorTelefono; }
+    public void setMaxActivasPorTelefono(int maxActivasPorTelefono) { this.maxActivasPorTelefono = maxActivasPorTelefono; }
+    public int getMaxCitasPorTelefonoDia() { return maxCitasPorTelefonoDia; }
+    public void setMaxCitasPorTelefonoDia(int maxCitasPorTelefonoDia) { this.maxCitasPorTelefonoDia = maxCitasPorTelefonoDia; }
+    public int getHorasVencimientoPendiente() { return horasVencimientoPendiente; }
+    public void setHorasVencimientoPendiente(int horasVencimientoPendiente) { this.horasVencimientoPendiente = horasVencimientoPendiente; }
+    public String getPlantillaRecordatorio() { return plantillaRecordatorio; }
+    public void setPlantillaRecordatorio(String plantillaRecordatorio) { this.plantillaRecordatorio = plantillaRecordatorio; }
+    public String getPlantillaConfirmacion() { return plantillaConfirmacion; }
+    public void setPlantillaConfirmacion(String plantillaConfirmacion) { this.plantillaConfirmacion = plantillaConfirmacion; }
 }

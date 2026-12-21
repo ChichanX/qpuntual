@@ -8,5 +8,8 @@ public record ReservaPublicaRequest(
         UUID profesionalId,
         LocalDateTime fechaHoraInicio,
         String clienteNombre,
-        String clienteTelefono) {
+        String clienteTelefono,
+        String nombreAtendido,
+        String claveIdempotencia,
+        UUID grupoReservaId) {
 }

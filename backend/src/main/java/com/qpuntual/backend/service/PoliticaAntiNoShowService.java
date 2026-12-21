@@ -32,6 +32,10 @@ public class PoliticaAntiNoShowService {
                     politica.setUmbralAceptable(70);
                     politica.setUmbralRiesgo(50);
                     politica.setUmbralMuyRiesgoso(30);
+                    politica.setMaxPendientesPorTelefono(4);
+                    politica.setMaxActivasPorTelefono(6);
+                    politica.setMaxCitasPorTelefonoDia(4);
+                    politica.setHorasVencimientoPendiente(24);
                     return politicaRepository.save(politica);
                 });
     }
