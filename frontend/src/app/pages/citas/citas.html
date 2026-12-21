@@ -384,6 +384,12 @@
             <button type="button" *ngIf="puedeCerrar(cita)" (click)="marcarNoShow()" [disabled]="procesando"
                 class="bg-red-600 text-white font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">No
                 vino</button>
+            @if (cita.estado === 'PENDIENTE') {
+            <button type="button" (click)="confirmarPendiente()" [disabled]="procesando"
+                class="col-span-2 bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">
+                {{ procesando ? 'Confirmando...' : '✓ Confirmar cita' }}
+            </button>
+            }
             <button type="button" (click)="iniciarCambioHora()" [disabled]="procesando"
                 class="bg-blue-50 border border-blue-200 text-blue-800 font-bold rounded-2xl py-4 cursor-pointer disabled:opacity-60">Cambiar
                 hora</button>

@@ -3,10 +3,11 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { ActualizarHorarioRequest, HorarioProfesional } from '../models/horario.model';
+import { API_URL } from './api.config';
 
 @Injectable({ providedIn: 'root' })
 export class HorarioService {
-    private apiUrl = 'http://localhost:8080/api/horarios';
+    private apiUrl = `${API_URL}/horarios`;
 
     constructor(private http: HttpClient, private authService: AuthService) { }
 

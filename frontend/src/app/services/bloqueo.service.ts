@@ -3,10 +3,11 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { Bloqueo, BloqueoRequest } from '../models/bloqueo.model';
+import { API_URL } from './api.config';
 
 @Injectable({ providedIn: 'root' })
 export class BloqueoService {
-    private apiUrl = 'http://localhost:8080/api/bloqueos';
+    private apiUrl = `${API_URL}/bloqueos`;
 
     constructor(private http: HttpClient, private authService: AuthService) { }
 

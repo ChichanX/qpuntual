@@ -62,8 +62,9 @@ public class HorarioService {
     }
 
     public List<HorarioProfesional> obtenerOCrearEntidades(Profesional profesional) {
+        UUID tenantId = profesional.getTenant().getId();
         List<HorarioProfesional> existentes = horarioRepository
-                .findByProfesionalIdAndTenantIdOrderByDiaSemanaAsc(profesional.getId(), tenantHelper.getTenantId());
+                .findByProfesionalIdAndTenantIdOrderByDiaSemanaAsc(profesional.getId(), tenantId);
         if (existentes.size() == 7)
             return existentes;
         for (int dia = 1; dia <= 7; dia++) {
@@ -72,13 +73,12 @@ public class HorarioService {
             if (!existe)
                 horarioRepository.save(crearDefault(profesional, dia));
         }
-        return horarioRepository.findByProfesionalIdAndTenantIdOrderByDiaSemanaAsc(profesional.getId(),
-                tenantHelper.getTenantId());
+        return horarioRepository.findByProfesionalIdAndTenantIdOrderByDiaSemanaAsc(profesional.getId(), tenantId);
     }
 
     private HorarioProfesional crearDefault(Profesional profesional, int diaSemana) {
         HorarioProfesional horario = new HorarioProfesional();
-        horario.setTenant(tenantHelper.getTenant());
+        horario.setTenant(profesional.getTenant());
         horario.setProfesional(profesional);
         horario.setDiaSemana(diaSemana);
         horario.setIntervaloMinutos(30);

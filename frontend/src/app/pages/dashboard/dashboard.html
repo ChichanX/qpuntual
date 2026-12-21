@@ -4,6 +4,28 @@
         <p class="text-sm text-gray-500 mt-1">{{ email }}</p>
         <p class="text-sm text-gray-500 mt-2">Tu negocio ya está listo para gestionar citas.</p>
     </mat-card>
+    <mat-card class="rounded-2xl shadow p-5 mb-4">
+        <h2 class="font-semibold text-gray-900">🔗 Mi link de reservas</h2>
+        <p class="text-sm text-gray-500 mt-1">Compártelo con tus clientes. Reservan sin crear cuenta.</p>
+        @if (linkReserva) {
+        <p class="text-sm font-semibold text-blue-700 break-all bg-blue-50 rounded-xl p-3 mt-3">{{ linkReserva }}</p>
+        }
+        @if (errorLink) {
+        <p class="text-sm text-red-700 bg-red-50 rounded-xl p-3 mt-3">{{ errorLink }}</p>
+        }
+        @if (linkReserva) {
+        <div class="grid grid-cols-2 gap-2 mt-3">
+            <button type="button" (click)="copiarLink()"
+                class="bg-blue-600 text-white font-bold rounded-xl py-3 cursor-pointer hover:bg-blue-700 active:scale-[0.98] transition">
+                {{ copiado ? '✓ Copiado' : 'Copiar link' }}
+            </button>
+            <a [href]="linkReserva" target="_blank"
+                class="text-center bg-gray-100 text-gray-800 font-bold rounded-xl py-3 cursor-pointer hover:bg-gray-200 active:scale-[0.98] transition">
+                Ver como cliente
+            </a>
+        </div>
+        }
+    </mat-card>
 
     <div class="grid grid-cols-2 gap-3 mb-4">
         <a routerLink="/servicios"

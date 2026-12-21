@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
+import { API_URL } from './api.config';
 
 export interface Servicio {
     id: string;
@@ -25,7 +26,7 @@ export interface ServicioRequest {
 export class ServicioService {
     private http = inject(HttpClient);
     private authService = inject(AuthService);
-    private apiUrl = 'http://localhost:8080/api/servicios';
+    private apiUrl = `${API_URL}/servicios`;
 
     private getHeaders(): HttpHeaders {
         const token = this.authService.getToken() || '';

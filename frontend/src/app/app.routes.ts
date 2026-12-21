@@ -8,6 +8,7 @@ import { ClientesComponent } from './pages/clientes/clientes';
 import { CitasComponent } from './pages/citas/citas';
 import { HorariosComponent } from './pages/horarios/horarios';
 import { BloqueosComponent } from './pages/bloqueos/bloqueos';
+import { ReservaPublicaComponent } from './pages/reserva-publica/reserva-publica';
 
 export const routes: Routes = [
     { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -20,5 +21,6 @@ export const routes: Routes = [
     { path: 'citas', component: CitasComponent },
     { path: 'horarios', component: HorariosComponent },
     { path: 'bloqueos', component: BloqueosComponent },
+    { path: 'r/:slug', component: ReservaPublicaComponent },
     { path: '**', redirectTo: 'login' },
 ];

@@ -36,6 +36,14 @@ Ruta base: frontend/src/app/
 - guards/ -> Guards de auth
 - models/ -> Interfaces TypeScript
 
+### Código deprecado prohibido
+- 【entity-Meta¦canonical_name=Meta】 no entrega código que el IDE o el framework marquen como deprecado. Si VS Code lo tacha o lo marca deprecated, ese código no se pega.
+- Angular 20: prohibido usar *ngIf, *ngFor y *ngSwitch en código nuevo. Se usa @if, @for siempre con track, y @switch.
+- Si un archivo existente usa sintaxis vieja, el código nuevo igual va en sintaxis moderna. Prohibido copiar el estilo deprecado por consistencia. La migración de lo viejo queda anotada en CONTEXT.md con fecha o día asignado.
+- Aplica igual en backend Java y Spring, en TypeScript y en APIs del navegador. Ejemplo ya corregido: document.execCommand está deprecado, no se usa.
+- Si no existe reemplazo viable, 【entity-Meta¦canonical_name=Meta】 lo dice antes de entregar el código, se anota la excepción y su corrección pendiente en CONTEXT.md. Nunca se pega en silencio.
+- Si el usuario detecta algo deprecado en código entregado, se corrige en el momento, no se deja para después sin anotarlo.
+
 ## 4. Nomenclatura - Decisión cerrada
 
 ### Clases y tablas: Español, singular para la clase, plural para la tabla

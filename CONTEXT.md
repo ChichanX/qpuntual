@@ -127,6 +127,12 @@ Pendiente inmediato:
 - Siguiente objetivo exacto: Dia 5 tarde frontend reserva publica /r/{slug} + boton Confirmar en agenda + copiar link del negocio. Verificacion en celular en incognito, sin loguearse, viendo la foto del profesional.
 - Futuro que NO se hizo hoy: cancelacion publica con link y token, captcha, codigo por telefono, pago por transferencia, boton WhatsApp Dia 8, Panel Hoy completo Dia 10, dominio y deploy.
 
+### Deuda técnica detectada Día 5 tarde: código deprecado, corregir antes de vender la V1
+- Angular 20 marca *ngIf como deprecado, reemplazo @if, eliminación prevista en v22. Lo mismo aplica a *ngFor y *ngSwitch, reemplazos @for y @switch.
+- Las pantallas ya hechas usan *ngIf y *ngFor en varias plantillas: citas, horarios, bloqueos, clientes, servicios, profesionales, reserva pública y otras. Compila y funciona hoy, pero hay que migrarlas todas a @if, @for con track y @switch, y quitar CommonModule donde solo se usaba para eso.
+- Ya corregido en Día 5 tarde: tarjeta Mi link de reservas en dashboard y botón Confirmar cita en citas.html van con @if. También se quitó document.execCommand de copiarLink por deprecado.
+- La migración total se hace en Día 10 Pulir o en un bloque de limpieza dedicado antes del despliegue, no mezclada con las pruebas del Día 5. Al terminar, buscar *ngIf, *ngFor y *ngSwitch en frontend/src y debe dar 0 resultados.
+
 ## Proyecto
 QPuntual es un Micro-SaaS de agendamiento anti-no-show para clínicas, salones de belleza y veterinarias en Ecuador.
 El negocio crea su cuenta, configura servicios, profesionales y horarios. El cliente reserva por link público sin crear cuenta, confirma por link, recibe recordatorio por 【entity-WhatsApp¦canonical_name=WhatsApp】 y paga por transferencia con foto de comprobante. El negocio aprueba y la cita queda RESERVADO, si no queda PENDIENTE.

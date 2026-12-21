@@ -1,0 +1,240 @@
+<div class="min-h-screen bg-slate-100 px-4 py-5">
+    <div class="max-w-md mx-auto">
+
+        @if (cargando) {
+        <p class="text-center text-gray-500 py-16">Cargando...</p>
+        }
+
+        @if (!cargando && errorCarga) {
+        <div class="bg-white rounded-3xl shadow p-6 text-center mt-10">
+            <div class="text-5xl mb-3">🔍</div>
+            <h1 class="text-xl font-bold text-gray-900 mb-2">Negocio no encontrado</h1>
+            <p class="text-gray-600">{{ errorCarga }}</p>
+        </div>
+        }
+
+        @if (!cargando && negocio && !errorCarga) {
+
+        <div class="text-center mb-5">
+            <div
+                class="w-16 h-16 mx-auto rounded-full bg-blue-600 text-white flex items-center justify-center text-2xl font-bold shadow mb-3">
+                {{ iniciales(negocio.nombreNegocio) }}
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900">{{ negocio.nombreNegocio }}</h1>
+            <p class="text-gray-600">Reserva tu cita en menos de 1 minuto</p>
+            @if (negocio.telefono) {
+            <a [href]="'tel:' + negocio.telefono" class="inline-block mt-2 text-blue-600 font-semibold cursor-pointer">
+                Llamar al negocio
+            </a>
+            }
+        </div>
+
+        @if (reservaCreada) {
+        <div class="bg-white rounded-3xl shadow p-6 text-center">
+            <div class="w-20 h-20 mx-auto rounded-full bg-green-100 flex items-center justify-center text-4xl mb-4">
+                ✓</div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">¡Reserva recibida!</h2>
+            <p class="text-gray-600 mb-5">El negocio te va a confirmar tu cita. Guarda esta pantalla.</p>
+            <div class="text-left bg-slate-50 rounded-2xl p-4 space-y-2 mb-5">
+                <p><span class="text-gray-500">Servicio:</span> <strong>{{ reservaCreada.servicioNombre }}</strong>
+                </p>
+                <p><span class="text-gray-500">Con:</span> <strong>{{ reservaCreada.profesionalNombre }}</strong>
+                </p>
+                <p><span class="text-gray-500">Cuándo:</span> <strong>{{ fechaLabel(reservaCreada.fechaHoraInicio)
+                        }} a las {{ horaLabel(reservaCreada.fechaHoraInicio) }}</strong></p>
+                <p><span class="text-gray-500">A nombre de:</span> <strong>{{ reservaCreada.clienteNombre
+                        }}</strong></p>
+            </div>
+            <button type="button" (click)="reservarOtra()"
+                class="w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 cursor-pointer hover:bg-blue-700 active:scale-[0.99] transition">
+                Reservar otra cita
+            </button>
+        </div>
+        }
+
+        @if (!reservaCreada) {
+        <div class="bg-white rounded-3xl shadow p-4">
+            @if (error) {
+            <div class="bg-red-50 text-red-700 rounded-2xl p-3 mb-3 font-medium">{{ error }}</div>
+            }
+
+            @if (servicios.length === 0 || profesionales.length === 0) {
+            <div class="text-center py-8">
+                <p class="text-gray-700 font-semibold mb-1">Este negocio todavía no recibe reservas por aquí.</p>
+                <p class="text-gray-500">Llama al negocio para agendar tu cita.</p>
+            </div>
+            }
+
+            @if (servicios.length > 0 && profesionales.length > 0) {
+
+            <button type="button" (click)="irAPaso(1)"
+                class="w-full flex items-center gap-3 text-left py-3 cursor-pointer">
+                <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
+                    [ngClass]="paso === 1 ? 'bg-blue-600 text-white' : 'bg-green-100 text-green-700'">{{ paso >
+                    1 ? '✓' : '1' }}</span>
+                <span class="flex-1">
+                    <span class="block font-semibold text-gray-900">¿Qué necesitas?</span>
+                    @if (servicioSel && paso !== 1) {
+                    <span class="block text-sm text-gray-500">{{ servicioSel.nombre }}</span>
+                    }
+                </span>
+            </button>
+            @if (paso === 1) {
+            <div class="space-y-2 mb-3">
+                @for (s of servicios; track s.id) {
+                <button type="button" (click)="seleccionarServicio(s)"
+                    class="w-full text-left rounded-2xl border p-4 cursor-pointer hover:border-blue-400 hover:bg-blue-50 active:scale-[0.99] transition"
+                    [ngClass]="servicioSel?.id === s.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white'">
+                    <span class="flex items-start justify-between gap-3">
+                        <span>
+                            <span class="block font-semibold text-gray-900">{{ s.nombre }}</span>
+                            @if (s.descripcion) {
+                            <span class="block text-sm text-gray-500 mt-1">{{ s.descripcion }}</span>
+                            }
+                            <span class="block text-sm text-gray-500 mt-1">{{ s.duracionMinutos }}
+                                minutos</span>
+                        </span>
+                        @if (precioLabel(s)) {
+                        <span class="font-bold text-blue-700">{{ precioLabel(s) }}</span>
+                        }
+                    </span>
+                </button>
+                }
+            </div>
+            }
+
+            <button type="button" (click)="irAPaso(2)"
+                class="w-full flex items-center gap-3 text-left py-3 cursor-pointer border-t border-gray-100">
+                <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
+                    [ngClass]="paso === 2 ? 'bg-blue-600 text-white' : (slotSel ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500')">{{
+                    slotSel && paso !== 2 ? '✓' : '2' }}</span>
+                <span class="flex-1">
+                    <span class="block font-semibold text-gray-900">¿Con quién y cuándo?</span>
+                    @if (profesionalSel && slotSel && paso !== 2) {
+                    <span class="block text-sm text-gray-500">
+                        {{ profesionalSel.nombre }} · {{ fechaLabel(slotSel.fechaHoraInicio) }} · {{
+                        horaLabel(slotSel.fechaHoraInicio) }}
+                    </span>
+                    }
+                </span>
+            </button>
+            @if (paso === 2) {
+            <div class="mb-3">
+                <div class="grid grid-cols-3 gap-2 mb-4">
+                    @for (p of profesionales; track p.id) {
+                    <button type="button" (click)="seleccionarProfesional(p)"
+                        class="rounded-2xl border p-2 text-center cursor-pointer hover:border-blue-400 active:scale-[0.98] transition"
+                        [ngClass]="profesionalSel?.id === p.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white'">
+                        @if (p.fotoUrl) {
+                        <img [src]="p.fotoUrl" alt="Foto profesional"
+                            class="w-16 h-16 mx-auto rounded-full object-cover border mb-2" />
+                        }
+                        @if (!p.fotoUrl) {
+                        <span
+                            class="w-16 h-16 mx-auto rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xl font-bold mb-2">
+                            {{ iniciales(p.nombre) }}
+                        </span>
+                        }
+                        <span class="block text-sm font-semibold text-gray-900 leading-tight">{{ p.nombre
+                            }}</span>
+                        @if (p.especialidad) {
+                        <span class="block text-xs text-gray-500 leading-tight mt-1">{{ p.especialidad }}</span>
+                        }
+                    </button>
+                    }
+                </div>
+
+                <div class="flex gap-2 overflow-x-auto pb-2 mb-3 sin-scrollbar">
+                    @for (d of dias; track d.fecha) {
+                    <button type="button" (click)="seleccionarFecha(d.fecha)"
+                        class="shrink-0 w-16 rounded-2xl border py-2 text-center cursor-pointer active:scale-[0.98] transition"
+                        [ngClass]="fechaSel === d.fecha ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-200 bg-white text-gray-700'">
+                        <span class="block text-xs font-semibold capitalize">{{ d.dia }}</span>
+                        <span class="block text-xl font-bold leading-tight">{{ d.numero }}</span>
+                        <span class="block text-xs capitalize">{{ d.mes }}</span>
+                    </button>
+                    }
+                </div>
+
+                @if (!profesionalSel) {
+                <p class="text-center text-gray-500 py-4">Elige con quién quieres tu cita.</p>
+                }
+                @if (profesionalSel && cargandoSlots) {
+                <p class="text-center text-gray-500 py-4">Buscando horas libres...</p>
+                }
+                @if (profesionalSel && !cargandoSlots && slots.length === 0) {
+                <p class="text-center text-gray-500 py-4">
+                    No hay horas libres este día. Prueba otro día.
+                </p>
+                }
+                @if (profesionalSel && !cargandoSlots && slots.length > 0) {
+                <div class="grid grid-cols-3 gap-2">
+                    @for (slot of slots; track slot.fechaHoraInicio) {
+                    <button type="button" (click)="seleccionarSlot(slot)"
+                        class="rounded-2xl border py-3 font-bold cursor-pointer hover:border-blue-400 hover:bg-blue-50 active:scale-[0.98] transition"
+                        [ngClass]="slotSel?.fechaHoraInicio === slot.fechaHoraInicio ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-200 bg-white text-gray-800'">
+                        {{ slot.horaInicio.substring(0, 5) }}
+                    </button>
+                    }
+                </div>
+                }
+            </div>
+            }
+
+            <button type="button" (click)="irAPaso(3)"
+                class="w-full flex items-center gap-3 text-left py-3 cursor-pointer border-t border-gray-100">
+                <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
+                    [ngClass]="paso === 3 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'">3</span>
+                <span class="font-semibold text-gray-900">Tus datos</span>
+            </button>
+            @if (paso === 3) {
+            <form [formGroup]="datosForm" class="mb-3">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Tu nombre</label>
+                <input formControlName="nombre" type="text" autocomplete="name" placeholder="Ejemplo: María López"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 outline-none focus:border-blue-500 mb-3" />
+                <label class="block text-sm font-medium text-slate-700 mb-1">Tu teléfono</label>
+                <input formControlName="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="0991234567"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 outline-none focus:border-blue-500 mb-1" />
+                <p class="text-sm text-gray-500 mb-4">Solo lo usamos para confirmar tu cita.</p>
+                <button type="button" (click)="continuarDatos()"
+                    class="w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 cursor-pointer hover:bg-blue-700 active:scale-[0.99] transition">
+                    Continuar
+                </button>
+            </form>
+            }
+
+            <button type="button" (click)="irAPaso(4)"
+                class="w-full flex items-center gap-3 text-left py-3 cursor-pointer border-t border-gray-100">
+                <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0"
+                    [ngClass]="paso === 4 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'">4</span>
+                <span class="font-semibold text-gray-900">Revisa y reserva</span>
+            </button>
+            @if (paso === 4 && servicioSel && profesionalSel && slotSel) {
+            <div class="mb-2">
+                <div class="bg-slate-50 rounded-2xl p-4 space-y-2 mb-4">
+                    <p><span class="text-gray-500">Servicio:</span> <strong>{{ servicioSel.nombre }}</strong>
+                    </p>
+                    <p><span class="text-gray-500">Con:</span> <strong>{{ profesionalSel.nombre }}</strong></p>
+                    <p><span class="text-gray-500">Cuándo:</span> <strong>{{ fechaLabel(slotSel.fechaHoraInicio)
+                            }} a las {{ horaLabel(slotSel.fechaHoraInicio) }}</strong></p>
+                    <p><span class="text-gray-500">A nombre de:</span> <strong>{{ datosForm.value.nombre
+                            }}</strong></p>
+                    <p><span class="text-gray-500">Teléfono:</span> <strong>{{ datosForm.value.telefono
+                            }}</strong></p>
+                </div>
+                <button type="button" (click)="reservar()" [disabled]="guardando"
+                    class="sticky bottom-4 w-full bg-blue-600 text-white text-lg font-bold rounded-2xl py-4 shadow-lg cursor-pointer hover:bg-blue-700 active:scale-[0.99] transition disabled:opacity-60">
+                    {{ guardando ? 'Reservando...' : 'Reservar cita' }}
+                </button>
+            </div>
+            }
+
+            }
+        </div>
+        }
+
+        <p class="text-center text-xs text-gray-400 mt-5">Reservas con QPuntual</p>
+        }
+
+    </div>
+</div>

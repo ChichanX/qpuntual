@@ -372,6 +372,15 @@ export class CitasComponent implements OnInit {
         this.cambiandoHora = false;
     }
 
+    confirmarPendiente(): void {
+        if (!this.citaSel || this.procesando) return;
+        this.procesando = true;
+        this.citaService.confirmarCita(this.citaSel.id).subscribe({
+            next: () => this.despuesDeAccion('Cita confirmada. Ya quedó en firme.'),
+            error: (err) => this.errorAccion(err, 'No se pudo confirmar la cita.')
+        });
+    }
+
     completar(): void {
         if (!this.citaSel || this.procesando) return;
         this.procesando = true;

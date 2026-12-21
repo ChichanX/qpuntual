@@ -1,0 +1,11 @@
+:host {
+    display: block;
+}
+
+.sin-scrollbar {
+    scrollbar-width: none;
+}
+
+.sin-scrollbar::-webkit-scrollbar {
+    display: none;
+}

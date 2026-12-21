@@ -3,10 +3,11 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { CancelarCitaRequest, Cita, CitaRequest, Disponibilidad, ReprogramarCitaRequest } from '../models/cita.model';
+import { API_URL } from './api.config';
 
 @Injectable({ providedIn: 'root' })
 export class CitaService {
-    private apiUrl = 'http://localhost:8080/api/citas';
+    private apiUrl = `${API_URL}/citas`;
 
     constructor(private http: HttpClient, private authService: AuthService) { }
 
@@ -43,6 +44,10 @@ export class CitaService {
 
     reprogramarCita(id: string, request: ReprogramarCitaRequest): Observable<Cita> {
         return this.http.post<Cita>(`${this.apiUrl}/${id}/reprogramar`, request, this.getHeaders());
+    }
+
+    confirmarCita(id: string): Observable<Cita> {
+        return this.http.post<Cita>(`${this.apiUrl}/${id}/confirmar`, {}, this.getHeaders());
     }
 
     completarCita(id: string): Observable<Cita> {

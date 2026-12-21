@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { Cliente } from '../models/cliente.model';
+import { API_URL } from './api.config';
 
 @Injectable({
     providedIn: 'root'
@@ -10,7 +11,7 @@ import { Cliente } from '../models/cliente.model';
 export class ClienteService {
     private http = inject(HttpClient);
     private authService = inject(AuthService);
-    private baseUrl = 'http://localhost:8080/api/clientes';
+    private baseUrl = `${API_URL}/clientes`;
 
     private getHeaders(): HttpHeaders {
         return new HttpHeaders({

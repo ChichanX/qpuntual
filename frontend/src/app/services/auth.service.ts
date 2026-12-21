@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
+import { API_URL } from './api.config';
 
 export interface AuthResponse {
     token: string;
@@ -30,7 +31,7 @@ export interface LoginRequest {
 export class AuthService {
     private http = inject(HttpClient);
     private router = inject(Router);
-    private apiUrl = 'http://localhost:8080/api/auth';
+    private apiUrl = `${API_URL}/auth`;
     private tokenKey = 'qpuntual_token';
     private nombreNegocioSubject = new BehaviorSubject<string>(localStorage.getItem('qpuntual_negocio') || '');
     nombreNegocio$ = this.nombreNegocioSubject.asObservable();

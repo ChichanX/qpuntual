@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
+import { API_URL } from './api.config';
 
 export interface Profesional {
     id: string;
@@ -25,7 +26,7 @@ export interface ProfesionalRequest {
 export class ProfesionalService {
     private http = inject(HttpClient);
     private authService = inject(AuthService);
-    private apiUrl = 'http://localhost:8080/api/profesionales';
+    private apiUrl = `${API_URL}/profesionales`;
 
     private getHeaders(): HttpHeaders {
         const token = this.authService.getToken() || '';
