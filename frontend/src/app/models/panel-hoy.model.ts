@@ -40,4 +40,5 @@ export interface CitaPanel {
     confirmadaEn: string | null;
     recordatorioAbiertoEn: string | null;
     grupoReservaId: string | null;
+    tokenPublico: string | null;
 }

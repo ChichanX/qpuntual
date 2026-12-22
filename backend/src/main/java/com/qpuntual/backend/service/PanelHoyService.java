@@ -22,10 +22,12 @@ public class PanelHoyService {
     private static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
     private static final String PLANTILLA_RECORDATORIO =
             "Hola {nombre}, te recordamos tu cita de {fecha} a las {hora} en {negocio}: "
-                    + "{servicio} con {profesional}. ¿Nos confirmas que vienes?";
+                    + "{servicio} con {profesional}. ¿Nos confirmas que vienes? "
+                    + "Revisa o cancela tu reserva aqui: {link}";
     private static final String PLANTILLA_CONFIRMACION =
             "Hola {nombre}, tu cita en {negocio} quedo confirmada para {fecha} a las {hora}: "
-                    + "{servicio} con {profesional}. Te esperamos.";
+                    + "{servicio} con {profesional}. Te esperamos. "
+                    + "Revisa o cancela tu reserva aqui: {link}";
 
     private final CitaRepository citaRepository;
     private final PoliticaAntiNoShowRepository politicaRepository;
@@ -109,6 +111,6 @@ public class PanelHoyService {
                 cita.getServicio().getId(), cita.getServicio().getNombre(),
                 cita.getFechaHoraInicio(), cita.getFechaHoraFin(), cita.getEstado().name(),
                 cita.getCanal().name(), cita.getExpiraEn(), cita.getConfirmadaEn(),
-                cita.getRecordatorioAbiertoEn(), cita.getGrupoReservaId());
+                cita.getRecordatorioAbiertoEn(), cita.getGrupoReservaId(), cita.getTokenPublico());
     }
 }

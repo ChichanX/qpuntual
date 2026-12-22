@@ -43,6 +43,7 @@ public record PanelHoyResponse(
             LocalDateTime expiraEn,
             LocalDateTime confirmadaEn,
             LocalDateTime recordatorioAbiertoEn,
-            UUID grupoReservaId) {
+            UUID grupoReservaId,
+            String tokenPublico) {
     }
 }

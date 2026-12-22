@@ -38,6 +38,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     mensaje = '';
     ultimaActualizacion: Date | null = null;
     ultimaConfirmada: CitaPanel | null = null;
+    ultimasConfirmadas: CitaPanel[] = [];
     avisoConfirmacionAbierto = false;
     avisosActivados = false;
 
@@ -128,6 +129,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
             next: () => {
                 this.accionesEnCurso.delete(cita.id);
                 this.ultimaConfirmada = this.esFutura(cita) ? { ...cita, estado: 'CONFIRMADA' } : null;
+                this.ultimasConfirmadas = this.ultimaConfirmada ? [this.ultimaConfirmada] : [];
                 this.avisoConfirmacionAbierto = false;
                 this.mensaje = this.esFutura(cita)
                     ? `Cita de ${this.nombreAtendido(cita)} confirmada.`
@@ -149,7 +151,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.citaService.confirmarGrupo(cita.grupoReservaId).subscribe({
             next: (citas) => {
                 this.accionesEnCurso.delete(cita.id);
-                this.ultimaConfirmada = this.esFutura(cita) ? { ...cita, estado: 'CONFIRMADA' } : null;
+                const grupo = (this.panel?.pendientes || [])
+                    .filter(c => c.grupoReservaId === cita.grupoReservaId && this.esFutura(c));
+                this.ultimasConfirmadas = grupo.map(c => ({ ...c, estado: 'CONFIRMADA' as const }));
+                this.ultimaConfirmada = this.ultimasConfirmadas[0]
+                    || (this.esFutura(cita) ? { ...cita, estado: 'CONFIRMADA' } : null);
+                if (this.ultimasConfirmadas.length === 0 && this.ultimaConfirmada) {
+                    this.ultimasConfirmadas = [this.ultimaConfirmada];
+                }
                 this.avisoConfirmacionAbierto = false;
                 this.mensaje = `${citas.length} citas del grupo confirmadas.`;
                 this.cargarPanel(false);
@@ -173,6 +182,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
             next: () => {
                 this.accionesEnCurso.delete(cita.id);
                 this.ultimaConfirmada = null;
+                this.ultimasConfirmadas = [];
                 this.avisoConfirmacionAbierto = false;
                 this.mensaje = 'Reserva rechazada. El horario ya está libre.';
                 this.cargarPanel(false);
@@ -193,6 +203,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     cerrarMensaje(): void {
         this.mensaje = '';
         this.ultimaConfirmada = null;
+        this.ultimasConfirmadas = [];
         this.avisoConfirmacionAbierto = false;
     }
 
@@ -214,15 +225,28 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
 
     whatsappPendiente(cita: CitaPanel): string {
+        const link = this.linkEstadoCita(cita);
         const texto = `Hola ${cita.clienteNombre}, soy de ${this.nombreNegocio}. `
             + `Recibimos tu reserva para ${this.nombreAtendido(cita)}: ${cita.servicioNombre} `
             + `con ${cita.profesionalNombre} el ${this.fechaCorta(cita.fechaHoraInicio)} `
-            + `a las ${this.hora(cita.fechaHoraInicio)}. Te confirmamos en un momento.`;
+            + `a las ${this.hora(cita.fechaHoraInicio)}. Te confirmamos en un momento.`
+            + (link ? `\nRevisa el estado aquí: ${link}` : '');
         return this.whatsappUrl(cita.clienteTelefono, texto);
     }
 
     whatsappConfirmacion(cita: CitaPanel): string {
         if (!this.panel) return '#';
+        if (this.ultimasConfirmadas.length > 1) {
+            const lineas = this.ultimasConfirmadas.map(c => {
+                const link = this.linkEstadoCita(c);
+                return `- ${this.nombreAtendido(c)}: ${c.servicioNombre} con ${c.profesionalNombre} `
+                    + `el ${this.fechaCorta(c.fechaHoraInicio)} a las ${this.hora(c.fechaHoraInicio)}.`
+                    + (link ? ` ${link}` : '');
+            }).join('\n');
+            const texto = `Hola ${cita.clienteNombre}, tus citas en ${this.nombreNegocio} quedaron confirmadas:\n`
+                + `${lineas}\nSi necesitas cancelar alguna, entra a su link.`;
+            return this.whatsappUrl(cita.clienteTelefono, texto);
+        }
         return this.whatsappUrl(cita.clienteTelefono,
             this.aplicarPlantilla(this.panel.plantillaConfirmacion, cita));
     }
@@ -381,6 +405,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
                 await this.descargarQr();
                 this.mensaje = 'Tu navegador no permite compartir la imagen directo. La descargamos para que la envíes por WhatsApp junto con el link.';
                 this.ultimaConfirmada = null;
+                this.ultimasConfirmadas = [];
                 this.avisoConfirmacionAbierto = false;
             }
         } catch (error) {
@@ -475,13 +500,26 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
 
     private aplicarPlantilla(plantilla: string, cita: CitaPanel): string {
-        return plantilla
+        const link = this.linkEstadoCita(cita);
+        let texto = plantilla;
+        if (link) {
+            texto = texto.includes('{link}')
+                ? texto.replaceAll('{link}', link)
+                : `${texto}\nRevisa o cancela tu reserva aquí: ${link}`;
+        } else {
+            texto = texto.replace(/[^.\n]*\{link\}[^.\n]*\.?/g, '').trim();
+        }
+        return texto
             .replaceAll('{nombre}', this.nombreAtendido(cita))
             .replaceAll('{fecha}', this.fechaCorta(cita.fechaHoraInicio))
             .replaceAll('{hora}', this.hora(cita.fechaHoraInicio))
             .replaceAll('{negocio}', this.nombreNegocio)
             .replaceAll('{servicio}', cita.servicioNombre)
             .replaceAll('{profesional}', cita.profesionalNombre);
+    }
+
+    private linkEstadoCita(cita: CitaPanel): string {
+        return cita.tokenPublico ? `${window.location.origin}/reserva/${cita.tokenPublico}` : '';
     }
 
     private whatsappUrl(telefono: string, texto: string): string {

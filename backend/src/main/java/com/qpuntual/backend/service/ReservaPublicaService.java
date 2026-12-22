@@ -305,7 +305,8 @@ public class ReservaPublicaService {
                 cita.getTenant().getNombreNegocio(), cita.getTenant().getTelefono(),
                 cita.getServicio().getNombre(), cita.getProfesional().getNombre(),
                 cita.getFechaHoraInicio(), cita.getFechaHoraFin(), cita.getCliente().getNombre(),
-                cita.getNombreAtendido(), cita.getExpiraEn(), puedeCancelar);
+                cita.getNombreAtendido(), cita.getExpiraEn(), puedeCancelar,
+                cita.getTenant().getSlug(), cita.getCliente().getTelefono());
     }
 
     private String limpiarTexto(String texto) {

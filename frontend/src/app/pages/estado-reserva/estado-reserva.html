@@ -46,6 +46,14 @@
                 ↻ Actualizar estado
             </button>
 
+            @if (reserva.estado === 'PENDIENTE' || reserva.estado === 'CONFIRMADA') {
+            <a [href]="whatsappGuardarPropio()" target="_blank" rel="noopener"
+                class="block text-center w-full bg-green-600 text-white font-bold rounded-2xl py-4 mb-1 cursor-pointer hover:bg-green-700 active:scale-[0.99] transition">
+                Guardar en mi WhatsApp
+            </a>
+            <p class="text-xs text-gray-500 text-center mb-3">Se abre tu chat contigo mismo. Toca enviar y el link te queda guardado.</p>
+            }
+
             @if (reserva.negocioTelefono) {
             <div class="grid grid-cols-2 gap-2 mb-3">
                 <a [href]="whatsappNegocio()" target="_blank" rel="noopener"
@@ -57,6 +65,13 @@
                     Llamar
                 </a>
             </div>
+            }
+
+            @if (reserva.negocioSlug) {
+            <a [routerLink]="['/r', reserva.negocioSlug]"
+                class="block text-center w-full bg-white border-2 border-blue-600 text-blue-700 font-bold rounded-2xl py-3 mb-2 cursor-pointer hover:bg-blue-50 active:scale-[0.99] transition">
+                {{ reserva.estado === 'PENDIENTE' || reserva.estado === 'CONFIRMADA' ? 'Reservar otra cita' : 'Reservar de nuevo' }}
+            </a>
             }
 
             @if (reserva.puedeCancelar) {

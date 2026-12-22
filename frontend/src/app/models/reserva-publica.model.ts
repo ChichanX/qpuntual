@@ -78,6 +78,22 @@ export interface ReservaPublicaEstado {
     nombreAtendido: string | null;
     expiraEn: string | null;
     puedeCancelar: boolean;
+    negocioSlug: string;
+    clienteTelefono: string;
+}
+
+export interface ReservaGuardada {
+    slug: string;
+    tokenPublico: string;
+    negocioNombre: string;
+    servicioNombre: string;
+    profesionalNombre: string;
+    fechaHoraInicio: string;
+    fechaHoraFin: string;
+    clienteNombre: string;
+    nombreAtendido: string | null;
+    estado: string;
+    guardadaEn: string;
 }
 
 export interface MiNegocio {

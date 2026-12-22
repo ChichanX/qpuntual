@@ -1,11 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ReservaPublicaService } from '../../services/reserva-publica.service';
+import { MisReservasService } from '../../services/mis-reservas.service';
 import {
     NegocioPublico,
     ProfesionalPublico,
+    ReservaGuardada,
     ReservaPublicaCreada,
     ServicioPublico,
     SlotPublico
@@ -22,13 +24,14 @@ interface DiaReserva {
 @Component({
     selector: 'app-reserva-publica',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule],
+    imports: [CommonModule, ReactiveFormsModule, RouterModule],
     templateUrl: './reserva-publica.html',
     styleUrl: './reserva-publica.scss'
 })
 export class ReservaPublicaComponent implements OnInit {
     private route = inject(ActivatedRoute);
     private reservaService = inject(ReservaPublicaService);
+    private misReservasService = inject(MisReservasService);
     private fb = inject(FormBuilder);
 
     slug = '';
@@ -44,6 +47,7 @@ export class ReservaPublicaComponent implements OnInit {
     fechaSel = '';
     slotSel: SlotPublico | null = null;
     reservaCreada: ReservaPublicaCreada | null = null;
+    misReservas: ReservaGuardada[] = [];
     linkEstadoCopiado = false;
 
     cargando = true;
@@ -67,6 +71,7 @@ export class ReservaPublicaComponent implements OnInit {
         this.dias = this.crearDias();
         this.fechaSel = this.dias[0].fecha;
         this.cargarDatosGuardados();
+        this.cargarMisReservas();
         this.cargarNegocio();
     }
 
@@ -168,6 +173,8 @@ export class ReservaPublicaComponent implements OnInit {
             next: (reserva) => {
                 this.guardando = false;
                 this.reservaCreada = reserva;
+                this.misReservasService.guardarDesdeCreada(this.slug, reserva);
+                this.misReservas = this.misReservasService.listar(this.slug);
                 this.grupoReservaId = reserva.grupoReservaId;
                 this.linkEstadoCopiado = false;
                 this.guardarDatosCliente();
@@ -194,6 +201,7 @@ export class ReservaPublicaComponent implements OnInit {
         this.error = '';
         // Keep the contact data and family group; only the attended person changes.
         this.datosForm.patchValue({ nombreAtendido: '' });
+        this.cargarMisReservas();
         this.paso = this.servicioSel ? 2 : 1;
         this.cargarSlots();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -202,6 +210,51 @@ export class ReservaPublicaComponent implements OnInit {
     linkEstado(): string {
         if (!this.reservaCreada) return '';
         return `${window.location.origin}/reserva/${this.reservaCreada.tokenPublico}`;
+    }
+
+    cargarMisReservas(): void {
+        this.misReservas = this.misReservasService.listar(this.slug);
+        const guardadas = [...this.misReservas];
+        guardadas.forEach(reserva => {
+            this.reservaService.estado(reserva.tokenPublico).subscribe({
+                next: (estado) => {
+                    this.misReservasService.guardarDesdeEstado(reserva.tokenPublico, estado);
+                    this.misReservas = this.misReservasService.listar(this.slug);
+                },
+                error: (err) => {
+                    if (err?.status === 404) {
+                        this.misReservasService.eliminar(this.slug, reserva.tokenPublico);
+                        this.misReservas = this.misReservasService.listar(this.slug);
+                    }
+                }
+            });
+        });
+    }
+
+    quitarReservaGuardada(tokenPublico: string): void {
+        this.misReservasService.eliminar(this.slug, tokenPublico);
+        this.misReservas = this.misReservasService.listar(this.slug);
+    }
+
+    estadoGuardadaLabel(reserva: ReservaGuardada): string {
+        return reserva.estado === 'CONFIRMADA' ? '✓ Confirmada' : '⏳ Por confirmar';
+    }
+
+    claseEstadoGuardada(reserva: ReservaGuardada): string {
+        return reserva.estado === 'CONFIRMADA'
+            ? 'bg-green-100 text-green-800'
+            : 'bg-amber-100 text-amber-800';
+    }
+
+    whatsappGuardarPropio(): string {
+        if (!this.reservaCreada) return '#';
+        const digitos = this.digitosWhatsapp(this.datosForm.value.telefono || '');
+        const quien = this.reservaCreada.nombreAtendido || this.reservaCreada.clienteNombre;
+        const texto = `Mi reserva en ${this.reservaCreada.negocioNombre} para ${quien}: `
+            + `${this.reservaCreada.servicioNombre} con ${this.reservaCreada.profesionalNombre} `
+            + `el ${this.fechaLabel(this.reservaCreada.fechaHoraInicio)} a las ${this.horaLabel(this.reservaCreada.fechaHoraInicio)}.\n`
+            + `Revisa el estado aquí: ${this.linkEstado()}`;
+        return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
     }
 
     async copiarLinkEstado(): Promise<void> {
@@ -216,15 +269,20 @@ export class ReservaPublicaComponent implements OnInit {
 
     whatsappNegocio(): string {
         if (!this.reservaCreada?.negocioTelefono) return '#';
-        let digitos = this.reservaCreada.negocioTelefono.replace(/\D/g, '');
-        if (digitos.length === 10 && digitos.startsWith('0')) digitos = '593' + digitos.substring(1);
-        if (digitos.length === 9 && digitos.startsWith('9')) digitos = '593' + digitos;
+        const digitos = this.digitosWhatsapp(this.reservaCreada.negocioTelefono);
         const quien = this.reservaCreada.nombreAtendido || this.reservaCreada.clienteNombre;
         const texto = `Hola ${this.reservaCreada.negocioNombre}, acabo de reservar por QPuntual `
             + `para ${quien}: ${this.reservaCreada.servicioNombre} con ${this.reservaCreada.profesionalNombre} `
             + `el ${this.fechaLabel(this.reservaCreada.fechaHoraInicio)} a las ${this.horaLabel(this.reservaCreada.fechaHoraInicio)}. `
             + `Mi link de reserva: ${this.linkEstado()}`;
         return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
+    }
+
+    private digitosWhatsapp(telefono: string): string {
+        let digitos = (telefono || '').replace(/\D/g, '');
+        if (digitos.length === 10 && digitos.startsWith('0')) digitos = '593' + digitos.substring(1);
+        if (digitos.length === 9 && digitos.startsWith('9')) digitos = '593' + digitos;
+        return digitos;
     }
 
     venceLabel(): string {

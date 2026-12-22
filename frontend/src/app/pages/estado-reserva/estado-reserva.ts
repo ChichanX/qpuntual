@@ -1,19 +1,21 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ReservaPublicaService } from '../../services/reserva-publica.service';
+import { MisReservasService } from '../../services/mis-reservas.service';
 import { ReservaPublicaEstado } from '../../models/reserva-publica.model';
 
 @Component({
     selector: 'app-estado-reserva',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, RouterModule],
     templateUrl: './estado-reserva.html',
     styleUrl: './estado-reserva.scss'
 })
 export class EstadoReservaComponent implements OnInit {
     private route = inject(ActivatedRoute);
     private reservaService = inject(ReservaPublicaService);
+    private misReservasService = inject(MisReservasService);
 
     token = '';
     reserva: ReservaPublicaEstado | null = null;
@@ -33,6 +35,7 @@ export class EstadoReservaComponent implements OnInit {
         this.reservaService.estado(this.token).subscribe({
             next: (reserva) => {
                 this.reserva = reserva;
+                this.misReservasService.guardarDesdeEstado(this.token, reserva);
                 this.cargando = false;
             },
             error: (err) => {
@@ -51,6 +54,7 @@ export class EstadoReservaComponent implements OnInit {
         this.reservaService.cancelar(this.token).subscribe({
             next: (reserva) => {
                 this.reserva = reserva;
+                this.misReservasService.eliminar(reserva.negocioSlug, this.token);
                 this.cancelando = false;
                 this.mensaje = 'Tu cita quedó cancelada.';
             },
@@ -100,14 +104,30 @@ export class EstadoReservaComponent implements OnInit {
         return 'bg-gray-100 text-gray-700';
     }
 
+    whatsappGuardarPropio(): string {
+        if (!this.reserva?.clienteTelefono) return '#';
+        const digitos = this.digitosWhatsapp(this.reserva.clienteTelefono);
+        const quien = this.reserva.nombreAtendido || this.reserva.clienteNombre;
+        const texto = `Mi reserva en ${this.reserva.negocioNombre} para ${quien}: `
+            + `${this.reserva.servicioNombre} con ${this.reserva.profesionalNombre} `
+            + `el ${this.fechaLabel(this.reserva.fechaHoraInicio)} a las ${this.horaLabel(this.reserva.fechaHoraInicio)}.\n`
+            + `Revisa el estado aquí: ${window.location.origin}/reserva/${this.token}`;
+        return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
+    }
+
     whatsappNegocio(): string {
         if (!this.reserva?.negocioTelefono) return '#';
-        let digitos = this.reserva.negocioTelefono.replace(/\D/g, '');
-        if (digitos.length === 10 && digitos.startsWith('0')) digitos = '593' + digitos.substring(1);
-        if (digitos.length === 9 && digitos.startsWith('9')) digitos = '593' + digitos;
+        const digitos = this.digitosWhatsapp(this.reserva.negocioTelefono);
         const texto = `Hola ${this.reserva.negocioNombre}, te escribo por mi reserva del `
             + `${this.fechaLabel(this.reserva.fechaHoraInicio)} a las ${this.horaLabel(this.reserva.fechaHoraInicio)}.`;
         return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
+    }
+
+    private digitosWhatsapp(telefono: string): string {
+        let digitos = (telefono || '').replace(/\D/g, '');
+        if (digitos.length === 10 && digitos.startsWith('0')) digitos = '593' + digitos.substring(1);
+        if (digitos.length === 9 && digitos.startsWith('9')) digitos = '593' + digitos;
+        return digitos;
     }
 
     fechaLabel(fechaHora: string): string {
