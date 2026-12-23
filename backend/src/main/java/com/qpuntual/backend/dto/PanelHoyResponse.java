@@ -8,6 +8,7 @@ import java.util.UUID;
 public record PanelHoyResponse(
         LocalDate fecha,
         String negocioNombre,
+        String negocioLogoUrl,
         String plantillaRecordatorio,
         String plantillaConfirmacion,
         Resumen resumen,

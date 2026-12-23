@@ -2,6 +2,7 @@ export interface NegocioPublico {
     nombreNegocio: string;
     slug: string;
     telefono: string | null;
+    logoUrl: string | null;
 }
 
 export interface ServicioPublico {
@@ -80,6 +81,7 @@ export interface ReservaPublicaEstado {
     puedeCancelar: boolean;
     negocioSlug: string;
     clienteTelefono: string;
+    negocioLogoUrl: string | null;
 }
 
 export interface ReservaGuardada {
@@ -100,4 +102,5 @@ export interface MiNegocio {
     nombreNegocio: string;
     slug: string;
     telefono: string | null;
+    logoUrl?: string | null;
 }

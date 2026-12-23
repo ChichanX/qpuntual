@@ -1,12 +1,22 @@
 <div class="max-w-md mx-auto min-h-screen bg-gray-50 p-4 pb-8">
     <header class="flex items-start justify-between gap-3 mb-4">
-        <div>
-            <p class="text-sm font-semibold text-blue-700">Panel Hoy</p>
-            <h1 class="text-2xl font-bold text-gray-900 leading-tight">{{ nombreNegocio }}</h1>
-            <p class="text-sm text-gray-500">{{ fechaHoyLabel() }}</p>
-            @if (ultimaActualizacion) {
-            <p class="text-xs text-gray-400 mt-1">Actualizado {{ horaActualizacion() }} · se revisa cada 30 segundos</p>
+        <div class="flex items-start gap-3 min-w-0">
+            @if (logoNegocio) {
+            <img [src]="logoNegocio" alt="Logo del negocio"
+                class="w-14 h-14 rounded-2xl object-contain bg-white shadow p-1 shrink-0" />
+            } @else {
+            <div class="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-xl font-bold shadow shrink-0">
+                {{ inicialesNegocio() }}
+            </div>
             }
+            <div class="min-w-0">
+                <p class="text-sm font-semibold text-blue-700">Panel Hoy</p>
+                <h1 class="text-2xl font-bold text-gray-900 leading-tight">{{ nombreNegocio }}</h1>
+                <p class="text-sm text-gray-500">{{ fechaHoyLabel() }}</p>
+                @if (ultimaActualizacion) {
+                <p class="text-xs text-gray-400 mt-1">Actualizado {{ horaActualizacion() }} · se revisa cada 30 segundos</p>
+                }
+            </div>
         </div>
         <button type="button" (click)="cargarPanel(false)" [disabled]="actualizando"
             class="shrink-0 bg-white shadow rounded-2xl px-4 py-3 font-bold text-blue-700 cursor-pointer hover:bg-blue-50 active:scale-[0.98] transition disabled:opacity-60">
@@ -186,6 +196,44 @@
         </div>
     </section>
     }
+
+    <section class="bg-white rounded-3xl shadow p-5 mb-4">
+        <div class="flex items-center gap-4">
+            <div class="w-20 h-20 rounded-3xl bg-slate-50 border border-gray-100 flex items-center justify-center overflow-hidden shrink-0">
+                @if (logoNegocio) {
+                <img [src]="logoNegocio" alt="Logo actual del negocio" class="w-full h-full object-contain p-2" />
+                } @else {
+                <span class="text-3xl">🏷️</span>
+                }
+            </div>
+            <div class="min-w-0">
+                <h2 class="font-bold text-gray-900 text-lg leading-tight">Logo de mi negocio</h2>
+                <p class="text-sm text-gray-500 mt-1">Se verá en tu página de reservas, en el estado de la cita y en tu imagen QR.</p>
+            </div>
+        </div>
+
+        <label class="block text-center w-full bg-blue-600 text-white font-bold rounded-2xl py-4 mt-4 cursor-pointer hover:bg-blue-700 active:scale-[0.99] transition"
+            [ngClass]="subiendoLogo ? 'opacity-60 pointer-events-none' : ''">
+            {{ subiendoLogo ? 'Guardando logo...' : (logoNegocio ? 'Cambiar logo' : 'Subir logo') }}
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden"
+                (change)="seleccionarLogo($event)" [disabled]="subiendoLogo" />
+        </label>
+
+        @if (logoNegocio) {
+        <button type="button" (click)="quitarLogo()" [disabled]="subiendoLogo"
+            class="w-full mt-2 bg-red-50 text-red-700 font-bold rounded-2xl py-3 cursor-pointer hover:bg-red-100 active:scale-[0.99] transition disabled:opacity-60">
+            Quitar logo
+        </button>
+        }
+
+        @if (mensajeLogo) {
+        <p class="text-sm text-green-800 bg-green-50 border border-green-200 rounded-2xl p-3 mt-3 font-semibold">{{ mensajeLogo }}</p>
+        }
+        @if (errorLogo) {
+        <p class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-2xl p-3 mt-3 font-semibold">{{ errorLogo }}</p>
+        }
+        <p class="text-xs text-gray-400 mt-3">Usa PNG, JPG o WebP. QPuntual lo reduce automáticamente para que la página cargue rápido.</p>
+    </section>
 
     <section class="bg-white rounded-3xl shadow p-5 mb-4">
         <h2 class="font-semibold text-gray-900 text-center">📷 Mi QR de reservas</h2>

@@ -5,6 +5,7 @@ import { AuthService } from '../../services/auth.service';
 import { NegocioService } from '../../services/negocio.service';
 import { PanelHoyService } from '../../services/panel-hoy.service';
 import { CitaService } from '../../services/cita.service';
+import { NegocioLogoService } from '../../services/negocio-logo.service';
 import { CitaPanel, PanelHoy } from '../../models/panel-hoy.model';
 import QRCode from 'qrcode';
 
@@ -20,6 +21,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private negocioService = inject(NegocioService);
     private panelService = inject(PanelHoyService);
     private citaService = inject(CitaService);
+    private negocioLogoService = inject(NegocioLogoService);
 
     nombreNegocio = '';
     email = '';
@@ -30,6 +32,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     qrDataUrl = '';
     generandoQr = false;
     compartiendoQr = false;
+    logoNegocio = '';
+    subiendoLogo = false;
+    mensajeLogo = '';
+    errorLogo = '';
 
     panel: PanelHoy | null = null;
     cargandoPanel = true;
@@ -92,6 +98,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
                 this.pendientesAnteriores = pendientes;
                 this.panel = panel;
                 this.nombreNegocio = panel.negocioNombre || this.nombreNegocio;
+                this.logoNegocio = panel.negocioLogoUrl || '';
                 this.errorPanel = '';
                 this.cargandoPanel = false;
                 this.actualizando = false;
@@ -332,6 +339,90 @@ export class DashboardComponent implements OnInit, OnDestroy {
         return 'bg-red-100 text-red-800';
     }
 
+    inicialesNegocio(): string {
+        const palabras = (this.nombreNegocio || 'Mi negocio').trim().split(/\s+/).filter(Boolean);
+        return palabras.slice(0, 2).map(p => p.charAt(0).toUpperCase()).join('') || 'Q';
+    }
+
+    async seleccionarLogo(event: Event): Promise<void> {
+        const input = event.target as HTMLInputElement;
+        const archivo = input.files?.[0];
+        input.value = '';
+        if (!archivo || this.subiendoLogo) return;
+        this.mensajeLogo = '';
+        this.errorLogo = '';
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(archivo.type)) {
+            this.errorLogo = 'Elige una imagen PNG, JPG o WebP.';
+            return;
+        }
+        if (archivo.size > 10 * 1024 * 1024) {
+            this.errorLogo = 'La imagen es demasiado grande. Elige una de menos de 10 MB.';
+            return;
+        }
+        this.subiendoLogo = true;
+        try {
+            const logoUrl = await this.procesarLogo(archivo);
+            this.negocioLogoService.actualizar(logoUrl).subscribe({
+                next: (respuesta) => {
+                    this.logoNegocio = respuesta.logoUrl || '';
+                    if (this.panel) this.panel.negocioLogoUrl = respuesta.logoUrl;
+                    this.subiendoLogo = false;
+                    this.mensajeLogo = '✓ Logo guardado. Ya se ve en tu página de reservas.';
+                },
+                error: (err) => {
+                    this.subiendoLogo = false;
+                    this.errorLogo = err?.error?.mensaje || 'No se pudo guardar el logo. Intenta otra vez.';
+                }
+            });
+        } catch {
+            this.subiendoLogo = false;
+            this.errorLogo = 'No pudimos preparar esa imagen. Prueba con otro logo más simple.';
+        }
+    }
+
+    quitarLogo(): void {
+        if (!this.logoNegocio || this.subiendoLogo) return;
+        const ok = window.confirm('¿Quitar el logo de tu negocio? Se verá solo el nombre con sus iniciales.');
+        if (!ok) return;
+        this.subiendoLogo = true;
+        this.mensajeLogo = '';
+        this.errorLogo = '';
+        this.negocioLogoService.eliminar().subscribe({
+            next: () => {
+                this.logoNegocio = '';
+                if (this.panel) this.panel.negocioLogoUrl = null;
+                this.subiendoLogo = false;
+                this.mensajeLogo = 'Logo quitado.';
+            },
+            error: (err) => {
+                this.subiendoLogo = false;
+                this.errorLogo = err?.error?.mensaje || 'No se pudo quitar el logo.';
+            }
+        });
+    }
+
+    private async procesarLogo(archivo: File): Promise<string> {
+        const url = URL.createObjectURL(archivo);
+        try {
+            const imagen = await this.cargarImagen(url);
+            if (!imagen.naturalWidth || !imagen.naturalHeight) throw new Error('invalid-image');
+            for (const maximo of [512, 384, 256]) {
+                const escala = Math.min(1, maximo / Math.max(imagen.naturalWidth, imagen.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
+                canvas.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error('no-canvas');
+                ctx.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL('image/webp', 0.88);
+                if (dataUrl.length <= 850_000) return dataUrl;
+            }
+            throw new Error('logo-too-heavy');
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
     cargarLink(): void {
         this.negocioService.miNegocio().subscribe({
             next: (negocio) => {
@@ -422,38 +513,72 @@ export class DashboardComponent implements OnInit, OnDestroy {
         if (!this.qrDataUrl) await this.generarQr();
         if (!this.qrDataUrl) return null;
 
+        let logo: HTMLImageElement | null = null;
+        if (this.logoNegocio) {
+            try {
+                logo = await this.cargarImagen(this.logoNegocio);
+            } catch {
+                logo = null;
+            }
+        }
+
         const canvas = document.createElement('canvas');
         canvas.width = 1080;
         canvas.height = 1350;
         const ctx = canvas.getContext('2d');
         if (!ctx) return null;
 
+        const altoEncabezado = logo ? 370 : 250;
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = '#2563eb';
-        ctx.fillRect(0, 0, canvas.width, 250);
+        ctx.fillRect(0, 0, canvas.width, altoEncabezado);
 
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ffffff';
-        ctx.font = '700 58px Arial, sans-serif';
-        ctx.fillText(this.recortarTexto(this.nombreNegocio || 'Mi negocio', 28), 540, 105);
-        ctx.font = '400 38px Arial, sans-serif';
-        ctx.fillText('Reserva tu cita en menos de 1 minuto', 540, 175);
+        if (logo) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(430, 28, 220, 220);
+            this.dibujarImagenContenida(ctx, logo, 445, 43, 190, 190);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 54px Arial, sans-serif';
+            ctx.fillText(this.recortarTexto(this.nombreNegocio || 'Mi negocio', 28), 540, 305);
+            ctx.font = '400 36px Arial, sans-serif';
+            ctx.fillText('Reserva tu cita en menos de 1 minuto', 540, 350);
+        } else {
+            ctx.font = '700 58px Arial, sans-serif';
+            ctx.fillText(this.recortarTexto(this.nombreNegocio || 'Mi negocio', 28), 540, 105);
+            ctx.font = '400 38px Arial, sans-serif';
+            ctx.fillText('Reserva tu cita en menos de 1 minuto', 540, 175);
+        }
 
         const qr = await this.cargarImagen(this.qrDataUrl);
-        ctx.drawImage(qr, 180, 320, 720, 720);
+        if (logo) {
+            ctx.drawImage(qr, 215, 425, 650, 650);
+        } else {
+            ctx.drawImage(qr, 180, 320, 720, 720);
+        }
 
         ctx.fillStyle = '#111827';
         ctx.font = '700 44px Arial, sans-serif';
-        ctx.fillText('Escanea el código con tu cámara', 540, 1125);
+        ctx.fillText('Escanea el código con tu cámara', 540, logo ? 1145 : 1125);
         ctx.fillStyle = '#2563eb';
         ctx.font = '700 34px Arial, sans-serif';
-        ctx.fillText(this.recortarTexto(this.linkCorto(), 44), 540, 1195);
+        ctx.fillText(this.recortarTexto(this.linkCorto(), 44), 540, logo ? 1205 : 1195);
         ctx.fillStyle = '#9ca3af';
         ctx.font = '400 30px Arial, sans-serif';
-        ctx.fillText('Reservas con QPuntual', 540, 1275);
+        ctx.fillText('Reservas con QPuntual', 540, logo ? 1280 : 1275);
 
         return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    }
+
+    private dibujarImagenContenida(ctx: CanvasRenderingContext2D, imagen: HTMLImageElement,
+        x: number, y: number, ancho: number, alto: number): void {
+        const escala = Math.min(ancho / imagen.naturalWidth, alto / imagen.naturalHeight);
+        const anchoFinal = imagen.naturalWidth * escala;
+        const altoFinal = imagen.naturalHeight * escala;
+        ctx.drawImage(imagen, x + (ancho - anchoFinal) / 2, y + (alto - altoFinal) / 2,
+            anchoFinal, altoFinal);
     }
 
     private cargarImagen(src: string): Promise<HTMLImageElement> {

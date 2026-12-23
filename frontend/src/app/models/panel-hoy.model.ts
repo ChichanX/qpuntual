@@ -3,6 +3,7 @@ import { CanalCita, EstadoCita } from './cita.model';
 export interface PanelHoy {
     fecha: string;
     negocioNombre: string;
+    negocioLogoUrl: string | null;
     plantillaRecordatorio: string;
     plantillaConfirmacion: string;
     resumen: ResumenPanelHoy;

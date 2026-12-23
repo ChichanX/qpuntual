@@ -23,6 +23,9 @@ public class Tenant {
 
     private String telefono;
 
+    @Column(name = "logo_url", columnDefinition = "TEXT")
+    private String logoUrl;
+
     @Column(nullable = false)
     private Boolean activo = true;
 
@@ -67,6 +70,14 @@ public class Tenant {
 
     public void setTelefono(String telefono) {
         this.telefono = telefono;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
     }
 
     public Boolean getActivo() {

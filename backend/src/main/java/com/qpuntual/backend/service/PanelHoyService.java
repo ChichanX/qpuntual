@@ -79,6 +79,7 @@ public class PanelHoyService {
         return new PanelHoyResponse(
                 hoy,
                 tenant.getNombreNegocio(),
+                tenant.getLogoUrl(),
                 plantilla(politica == null ? null : politica.getPlantillaRecordatorio(), PLANTILLA_RECORDATORIO),
                 plantilla(politica == null ? null : politica.getPlantillaConfirmacion(), PLANTILLA_CONFIRMACION),
                 resumen,

@@ -14,6 +14,10 @@
 
         @if (reserva) {
         <div class="bg-white rounded-3xl shadow p-6">
+            @if (reserva.negocioLogoUrl) {
+            <img [src]="reserva.negocioLogoUrl" alt="Logo de {{ reserva.negocioNombre }}"
+                class="w-20 h-20 mx-auto rounded-3xl bg-slate-50 border border-gray-100 object-contain p-2 mb-3" />
+            }
             <div class="w-20 h-20 mx-auto rounded-full flex items-center justify-center text-4xl font-bold mb-4"
                 [ngClass]="claseIcono()">{{ icono() }}</div>
             <h1 class="text-2xl font-bold text-gray-900 text-center mb-2">{{ titulo() }}</h1>

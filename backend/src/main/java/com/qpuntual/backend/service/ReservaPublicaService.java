@@ -55,7 +55,8 @@ public class ReservaPublicaService {
                         p.getFotoUrl()))
                 .toList();
         return new ReservaPublicaResponse(
-                new NegocioPublicoResponse(tenant.getNombreNegocio(), tenant.getSlug(), tenant.getTelefono()),
+                new NegocioPublicoResponse(tenant.getNombreNegocio(), tenant.getSlug(), tenant.getTelefono(),
+                        tenant.getLogoUrl()),
                 servicios, profesionales);
     }
 
@@ -306,7 +307,8 @@ public class ReservaPublicaService {
                 cita.getServicio().getNombre(), cita.getProfesional().getNombre(),
                 cita.getFechaHoraInicio(), cita.getFechaHoraFin(), cita.getCliente().getNombre(),
                 cita.getNombreAtendido(), cita.getExpiraEn(), puedeCancelar,
-                cita.getTenant().getSlug(), cita.getCliente().getTelefono());
+                cita.getTenant().getSlug(), cita.getCliente().getTelefono(),
+                cita.getTenant().getLogoUrl());
     }
 
     private String limpiarTexto(String texto) {

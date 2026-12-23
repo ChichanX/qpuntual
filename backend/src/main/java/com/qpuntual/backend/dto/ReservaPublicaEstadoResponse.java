@@ -17,5 +17,6 @@ public record ReservaPublicaEstadoResponse(
         LocalDateTime expiraEn,
         boolean puedeCancelar,
         String negocioSlug,
-        String clienteTelefono) {
+        String clienteTelefono,
+        String negocioLogoUrl) {
 }
